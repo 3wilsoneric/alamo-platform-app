@@ -150,13 +150,23 @@ export function createAllyAnalytics({
     const sources = listAllyPlatformDataSources(summary).filter(s => !EXCLUDED_TABLE.test(s.id) && facilityColumn(s.fields));
     const built = [];
     for (const source of sources) {
-      const fields = source.fields.filter(field => !EXCLUDED_COLUMN.test(field));
+      const declared = source.fields.filter(field => !EXCLUDED_COLUMN.test(field));
       let rows;
-      try { rows = await tableRows(source, tables, fields); }
+      try { rows = await tableRows(source, tables, declared); }
       catch (error) { console.warn(`Ally analytics skipped ${source.id}:`, error instanceof Error ? error.message : error); continue; }
+      // Columns are the names the rows actually carry (a publication can name a
+      // column differently from its manifest); the declared order comes first.
+      const present = new Set(rows.flatMap(row => Object.keys(row)));
+      const fields = [...declared.filter(field => present.has(field)), ...[...present].filter(field => !declared.includes(field) && !EXCLUDED_COLUMN.test(field))];
+      const missing = declared.filter(field => !present.has(field));
+      if (rows.length && missing.length) console.warn(`Ally analytics ${source.id}: rows lack declared columns ${missing.join(', ')}; using row columns ${fields.join(', ')}`);
+      const facility = facilityColumn(fields);
+      if (!facility || (rows.length && !rows.some(row => row[facility] !== null && row[facility] !== undefined && row[facility] !== ''))) {
+        console.warn(`Ally analytics skipped ${source.id}: no populated community column.`); continue;
+      }
       const columns = inferColumns(fields, rows);
       built.push({ id: source.id, grain: source.grain ?? null, columns, rows, sourceRows: rows.length, asOfDate: source.asOfDate, generatedAt: source.generatedAt,
-        minPeriod: source.minPeriod, maxPeriod: source.maxPeriod, facilityColumn: facilityColumn(fields), date: dateRule(source.id, fields) });
+        minPeriod: source.minPeriod, maxPeriod: source.maxPeriod, facilityColumn: facility, date: dateRule(source.id, fields) });
     }
     // Canonical daily census, derived with the same rule as Platform's measures.
     const episodes = built.find(t => t.id === EPISODES);

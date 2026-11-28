@@ -74,6 +74,19 @@ test('warehouse dates (Date objects) are stored as ISO dates so date filters wor
   assert.deepEqual(census.rows, [[3]], 'derived census also reads normalized dates');
 });
 
+test('a published table whose rows name a column differently from its manifest still loads and filters by community', async t => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'ally-analytics-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const renamed = structuredClone(snapshot);
+  renamed.reportsSummary.toolContext.tables.resident_episode_history = episodes.map(({ Facility, ...rest }) => ({ facility_id: Facility, ...rest }));
+  const db = createAllyAnalytics({ dir, load: async () => renamed, execute: async () => warehouseNotes });
+  await db.ensure();
+  const june = await query(db, "SELECT facility_id, COUNT(*) AS admissions FROM resident_episode_history WHERE admit_date BETWEEN '2026-06-01' AND '2026-06-30' GROUP BY 1");
+  assert.deepEqual(june.rows, [['337', 3]]);
+  const one = await query(db, 'SELECT COUNT(*) FROM resident_episode_history', { ...fullGrant, communities: ['344'] });
+  assert.deepEqual(one.rows, [[1]], 'community filter uses the column the rows carry');
+});
+
 test('daily census in SQL equals the governed measure for every community and day', async t => {
   const { db } = await analytics(t);
   for (const date of ['2026-06-01', '2026-06-20', '2026-06-25', '2026-06-26', '2026-07-31']) {
