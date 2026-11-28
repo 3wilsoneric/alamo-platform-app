@@ -35,6 +35,22 @@ export const DERIVED_CENSUS = 'census_daily_by_community';
 const EPISODES = 'resident_episode_history';
 const DAY = /^20\d{2}-\d{2}-\d{2}$/;
 
+// Warehouse drivers return DATE/TIMESTAMP as Date objects and big numbers as
+// bigint. Store dates as ISO text (a calendar date when it is midnight UTC) so
+// SQL comparisons with 'YYYY-MM-DD' literals work, exactly like published rows.
+/** @param {unknown} value */
+export function normalizeCell(value) {
+  if (value instanceof Date) {
+    if (!Number.isFinite(value.getTime())) return null;
+    const iso = value.toISOString();
+    return iso.endsWith('T00:00:00.000Z') ? iso.slice(0, 10) : iso;
+  }
+  if (typeof value === 'bigint') return Number(value);
+  if (value && typeof value === 'object') return JSON.stringify(value);
+  return value;
+}
+/** @param {Record<string, unknown>} row */
+const normalizeRow = row => Object.fromEntries(Object.entries(row).map(([key, value]) => [key, normalizeCell(value)]));
 /** @param {unknown} value */
 const kindOf = value => value === null || value === undefined || value === '' ? null
   : typeof value === 'boolean' ? 'INTEGER'
@@ -120,12 +136,12 @@ export function createAllyAnalytics({
 
   async function tableRows(source, tables, fields) {
     const published = tables?.[source.id];
-    if (Array.isArray(published) && published.length === source.sourceRows) return published;
+    if (Array.isArray(published) && published.length === source.sourceRows) return published.map(normalizeRow);
     // The publication holds a capped sample; read the governed view once per publication.
     const list = fields.map(f => `\`${f.replaceAll('`', '')}\``).join(', ');
     const rows = await execute(`SELECT ${list} FROM alamohealth.gold.v_tool_${source.id}`);
     if (!Array.isArray(rows) || rows.some(row => !row || typeof row !== 'object')) throw Error(`The governed ${source.id} view returned an invalid result.`);
-    return rows;
+    return rows.map(normalizeRow);
   }
 
   async function build(snapshot, revision) {

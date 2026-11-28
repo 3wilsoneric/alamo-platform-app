@@ -57,6 +57,23 @@ test('the database holds governed tables: no medication tables, no narrative tex
   assert.deepEqual(counted.rows, [[3]], 'all warehouse rows, not the capped publication');
 });
 
+test('warehouse dates (Date objects) are stored as ISO dates so date filters work', async t => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'ally-analytics-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  // The publication holds no episode rows, so the governed view is read and returns driver Date objects.
+  const capped = structuredClone(snapshot); capped.reportsSummary.toolContext.tables.resident_episode_history = [];
+  const asDate = value => value === null ? null : new Date(`${value}T00:00:00Z`);
+  const db = createAllyAnalytics({ dir, load: async () => capped, execute: async sql => /v_tool_resident_episode_history/.test(sql)
+    ? episodes.map(e => ({ ...e, admit_date: asDate(e.admit_date), discharge_date: asDate(e.discharge_date) })) : warehouseNotes });
+  await db.ensure();
+  const june = await query(db, "SELECT COUNT(*) AS admissions FROM resident_episode_history WHERE admit_date >= '2026-06-01' AND admit_date < '2026-07-01'");
+  assert.deepEqual(june.rows, [[3]]);
+  const discharged = await query(db, "SELECT COUNT(*) FROM resident_episode_history WHERE discharge_date BETWEEN '2026-06-01' AND '2026-06-30'");
+  assert.deepEqual(discharged.rows, [[2]]);
+  const census = await query(db, "SELECT SUM(census) FROM census_daily_by_community WHERE census_date = '2026-06-25'");
+  assert.deepEqual(census.rows, [[3]], 'derived census also reads normalized dates');
+});
+
 test('daily census in SQL equals the governed measure for every community and day', async t => {
   const { db } = await analytics(t);
   for (const date of ['2026-06-01', '2026-06-20', '2026-06-25', '2026-06-26', '2026-07-31']) {
