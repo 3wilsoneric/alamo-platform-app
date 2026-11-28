@@ -78,11 +78,14 @@ test('a published table whose rows name a column differently from its manifest s
   const dir = await mkdtemp(path.join(os.tmpdir(), 'ally-analytics-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const renamed = structuredClone(snapshot);
-  renamed.reportsSummary.toolContext.tables.resident_episode_history = episodes.map(({ Facility, ...rest }) => ({ facility_id: Facility, ...rest }));
+  renamed.reportsSummary.toolContext.tables.resident_episode_history = episodes.map(({ Facility, Res_Number, ...rest }) => ({ facility_id: Facility, resident_id: Res_Number, ...rest }));
   const db = createAllyAnalytics({ dir, load: async () => renamed, execute: async () => warehouseNotes });
   await db.ensure();
-  const june = await query(db, "SELECT facility_id, COUNT(*) AS admissions FROM resident_episode_history WHERE admit_date BETWEEN '2026-06-01' AND '2026-06-30' GROUP BY 1");
+  // The renamed key is restored to the declared name, so joins share one key.
+  const june = await query(db, "SELECT Facility, COUNT(*) AS admissions FROM resident_episode_history WHERE admit_date BETWEEN '2026-06-01' AND '2026-06-30' GROUP BY 1");
   assert.deepEqual(june.rows, [['337', 3]]);
+  const joined = await query(db, 'SELECT COUNT(*) FROM resident_episode_history e JOIN incident_detail_history i ON i.Facility = e.Facility AND i.Res_Number = e.Res_Number');
+  assert.equal(joined.rows[0][0], 2);
   const one = await query(db, 'SELECT COUNT(*) FROM resident_episode_history', { ...fullGrant, communities: ['344'] });
   assert.deepEqual(one.rows, [[1]], 'community filter uses the column the rows carry');
 });

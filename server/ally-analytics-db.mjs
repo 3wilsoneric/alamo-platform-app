@@ -31,6 +31,7 @@ export const ANALYTICS_LIMITS = Object.freeze({ queryTimeoutMs: 8000, buildTimeo
 const EXCLUDED_TABLE = /^(?:mar_|medication_)/;
 const EXCLUDED_COLUMN = /^(?:note_text|note|what_staff_saw|assistance_given|narrative.*|.*_narrative|medication_month|compliance_pct)$/i;
 const FACILITY_FIELDS = ['facility_id', 'Facility', 'facility', 'FacilityID'];
+const CANONICAL_NAMES = Object.freeze({ facility_id: 'Facility', facility_name: 'Facility_Name', resident_id: 'Res_Number', category: 'Incident_Category', id: 'Unique_ID', incident_date: 'Incident_Date_parsed' });
 export const DERIVED_CENSUS = 'census_daily_by_community';
 const EPISODES = 'resident_episode_history';
 const DAY = /^20\d{2}-\d{2}-\d{2}$/;
@@ -154,8 +155,13 @@ export function createAllyAnalytics({
       let rows;
       try { rows = await tableRows(source, tables, declared); }
       catch (error) { console.warn(`Ally analytics skipped ${source.id}:`, error instanceof Error ? error.message : error); continue; }
-      // Columns are the names the rows actually carry (a publication can name a
-      // column differently from its manifest); the declared order comes first.
+      // The compact publication renames common keys (Facility -> facility_id,
+      // Res_Number -> resident_id, ...). Restore the declared name so every table
+      // shares one join key; other columns keep the names the rows carry.
+      const keys = new Set(rows.flatMap(row => Object.keys(row)));
+      const renames = Object.entries(CANONICAL_NAMES).filter(([from, to]) => keys.has(from) && !keys.has(to) && declared.includes(to));
+      if (renames.length) rows = rows.map(row => { const next = { ...row }; for (const [from, to] of renames) { next[to] = next[from]; delete next[from]; } return next; });
+      // Columns are the names the rows actually carry; the declared order comes first.
       const present = new Set(rows.flatMap(row => Object.keys(row)));
       const fields = [...declared.filter(field => present.has(field)), ...[...present].filter(field => !declared.includes(field) && !EXCLUDED_COLUMN.test(field))];
       const missing = declared.filter(field => !present.has(field));
