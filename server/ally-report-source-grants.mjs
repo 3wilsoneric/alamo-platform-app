@@ -6,7 +6,7 @@ import { planAllyMetricQuery, METRIC_SLICE_ALIASES } from './ally-data-source.mj
 import { planDayMeasures } from './ally-measures.mjs';
 
 const facilities = new Set(ALAMO_FACILITIES.map(f => f.facilityId));
-export const REPORT_CAPABILITIES = ['platform-data', 'data-catalog', 'client-records', 'carelog-records', 'proforma-records', 'pipeline-records', 'incident-summary', 'resident-flow', 'pipeline-summary', 'licensing-search', 'proforma-search', 'identity-links', 'measures'];
+export const REPORT_CAPABILITIES = ['analytics-sql', 'platform-data', 'data-catalog', 'client-records', 'carelog-records', 'proforma-records', 'pipeline-records', 'incident-summary', 'resident-flow', 'pipeline-summary', 'licensing-search', 'proforma-search', 'identity-links', 'measures'];
 export const REPORT_AGGREGATE_SLICES = new Set(['community_operating_summary', 'incident_monthly_by_community_category', 'census_monthly_by_community', 'census_weekly_by_community', 'resident_flow_weekly_by_community', 'resident_flow_monthly_by_community', 'current_resident_county_by_community', 'mar_daily_by_community_90d', 'census_daily_by_community']);
 // Each slice needs its own grant entry; no grant implies another slice.
 /** @param {{slices:string[]}} grant @param {string} slice */

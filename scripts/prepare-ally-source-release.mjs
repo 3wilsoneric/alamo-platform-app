@@ -39,7 +39,7 @@ for(const id of Object.keys(chunk.modules)){
   const file=id.split('?')[0];if(file.startsWith(root+'/')&&!file.includes('/node_modules/'))await source(path.relative(root,file));
 }
 await write('server/ally-report-source-release.mjs',chunk.code);
-for(const file of ['server/platform-snapshot.mjs','server/platform-tool-tables.mjs'])await write(file,await source(file));
+for(const file of ['server/platform-snapshot.mjs','server/platform-tool-tables.mjs','server/ally-analytics-sql-runner.mjs'])await write(file,await source(file));
 const originals={};
 for(const file of [analystPaths.process,analystPaths.service])originals[file]=fromImage(file);
 const existing=JSON.parse(run('docker',['run','--rm','--platform','linux/amd64','--network','none','--entrypoint','node',base,'--input-type=module','-e',

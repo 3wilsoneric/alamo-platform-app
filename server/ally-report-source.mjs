@@ -30,6 +30,8 @@ import { buildIdentityLinks, IDENTITY_VIEWS } from './ally-identity-links.mjs';
 import { DAY_MEASURES, planDayMeasures, readDayMeasures } from './ally-measures.mjs';
 import { queryDatabricks } from './databricks.mjs';
 import { COMMUNITY_CROSSWALK } from '../shared/identity-crosswalk.mjs';
+import { createAllyAnalytics } from './ally-analytics-db.mjs';
+import { REPORT_AGGREGATE_SLICES } from './ally-report-source-grants.mjs';
 
 const objectSchema = properties => ({ type: 'object', properties, additionalProperties: false });
 const string = { type: 'string' }, strings = { type: 'array', items: string, maxItems: 3 };
@@ -61,6 +63,7 @@ const schemas = {
     timeGrain:{enum:['none','day','week','month']}, date:{type:'string',pattern:'^20\\d{2}-\\d{2}-\\d{2}$',description:'One day, e.g. census on that date.'},
     from:{type:'string',description:'YYYY-MM-DD or YYYY-MM; defaults to the report scope.'}, through:{type:'string',description:'YYYY-MM-DD or YYYY-MM.'},
     filters:{type:'array',maxItems:1,items:objectSchema({dimension:{enum:['community']},op:{enum:['in']},values:{type:'array',items:{type:'string'},minItems:1,maxItems:5}})}, limit:{type:'integer',minimum:1,maximum:500} }),
+  'analytics-sql': objectSchema({ sql:{type:'string',minLength:1,maxLength:8000,description:'One read-only SQLite SELECT (or WITH … SELECT) over the tables in this capability\'s dataCard.'}, title:{type:'string',minLength:1,maxLength:160} }),
   'identity-links': objectSchema({ view:{enum:IDENTITY_VIEWS}, residentKey:{type:'string',pattern:'^\\d{1,6}:[A-Za-z0-9_-]{1,40}$'}, pipelineReferralId:{type:'integer',minimum:1}, pipelineClientId:{type:'string',minLength:1,maxLength:120},
     carelogClientId:{type:'string',pattern:'^[a-fA-F0-9-]{36}$'}, linked:{enum:['carelog','pipeline','none']}, offset:{type:'integer',minimum:0} })
 };
@@ -77,6 +80,7 @@ const metadata = {
   'licensing-search': ['State licensing reports', 'Search dated inspections and complaints for selected communities. Results include links to individual archived reports. To read original text, pass a returned reportId; continue content.nextOffset with offset and content.revision. Text requires detail access. Metadata alone is not a review of findings. Separate these state reports from internal incidents.'],
   'proforma-search': ['ProForma procedures', 'Source-linked draft procedure excerpts. Draft references are not approved policy.'],
   measures: ['Governed measures for any date or period', 'Use this FIRST for census, average daily census, resident-days, admissions, discharges, net change, completed-stay length (median/average) and incidents or incidents per 1,000 resident-days — on any single date (date), any period (from/through), or by day, week or month (timeGrain), optionally by community. Computed live from admission-episode and incident history with the canonical daily census rule, so no publication or table choice is needed and every past date is available. Census is never summed across days.'],
+  'analytics-sql': ['Governed analytics SQL', 'Fastest path for any question answerable from the published tables in dataCard.tables (census_daily_by_community, admission episodes, flow, incidents, residents, notes metadata, services, assessments, unit history): write one SQLite SELECT per read and batch independent queries. Each table is already limited to your authorized communities, columns and this read\'s scope dates (date column per table; episodes overlapping the period). Census = SUM(census) across communities on one census_date from census_daily_by_community; average daily census = AVG over days of the daily portfolio or community census, never SUM across days. Admissions = episodes with admit_date in the period; discharges = discharge_date in the period. Set the read scope to the dates the question needs. Results show every row up to about 5 KB; aggregate in SQL rather than listing rows. Live Pipeline, Carelog, licensing and ProForma data use their own capabilities.'],
   'identity-links': ['Cross-app community and resident keys', 'The one key per community (ElderMark facility number: 337 San Pablo, 342 Victoria’s House, 343 JC Wallace House, 344 Turlock, 345 Santa Clarita) and per resident (<facility>:<ElderMark resident number>) across Platform, Carelog and Pipeline. communities: each app’s identifier/name for every community. coverage: counts of current residents and keys linked to Carelog (stays) and Pipeline (census-confirmed referrals). links (detail access): keys with linked Carelog client and Pipeline client/referral ids, filter linked=carelog|pipeline|none, follow nextOffset. resolve (detail access): one residentKey, pipelineReferralId, pipelineClientId or carelogClientId to its linked ids. Use these keys to join records across apps instead of matching names. Keys and ids only, never names; a missing link is unlinked, not absent.']
 };
 // W3.1 data cards. Facts come only from the gold view definitions in
@@ -209,18 +213,37 @@ const queryRejection = error => {
 // output. The standard loader retains missing-publication/fallback behavior.
 export function createPlatformReportSources({ snapshot = () => readPlatformSnapshot({ tableNames: [] }),
   summary = async () => (await snapshot())?.reportsSummary || getReportsSummaryData(), data = readAllyPlatformData,
-  pipeline = getPipelineAdmissionsSummary, incidents = getExecutiveDirectorIncidents, licensing = getLicensingLibrary, licensingReport = getLicensingReport, knowledge = createWorkflowKnowledgeSource(), clientRecords = readAllyClientRecords, carelog = createCarelogAnalystSource(), proforma = createProformaAnalystSource(), pipelineRecords = createPipelineAnalystSource(), profileData = profileAllyPlatformData, metricData = readAllyMetrics, history = createSnapshotHistory(), measureData = (/** @type {any} */ plan) => readDayMeasures(plan, { execute: queryDatabricks }), now = Date.now } = {}) {
+  analytics = createAllyAnalytics(), pipeline = getPipelineAdmissionsSummary, incidents = getExecutiveDirectorIncidents, licensing = getLicensingLibrary, licensingReport = getLicensingReport, knowledge = createWorkflowKnowledgeSource(), clientRecords = readAllyClientRecords, carelog = createCarelogAnalystSource(), proforma = createProformaAnalystSource(), pipelineRecords = createPipelineAnalystSource(), profileData = profileAllyPlatformData, metricData = readAllyMetrics, history = createSnapshotHistory(), measureData = (/** @type {any} */ plan) => readDayMeasures(plan, { execute: queryDatabricks }), now = Date.now } = {}) {
+  // The analytics grant: aggregate-only assignments see only aggregate tables and fields.
+  const analyticsGrant = authorization => ({ communities: authorization.communities, detail: authorization.grant.detail,
+    slices: authorization.grant.detail ? authorization.grant.slices : authorization.grant.slices.filter(id => REPORT_AGGREGATE_SLICES.has(id)) });
+  async function analyticsDataCard(authorization) {
+    if (!authorization.grant.capabilities.includes('analytics-sql')) return null;
+    try {
+      const described = await analytics.describe(analyticsGrant(authorization), reportAggregateFields);
+      return { version: DATA_CARD_VERSION, grain: 'one result per SQL query', engine: 'SQLite', asOfDate: described.asOfDate, generatedAt: described.generatedAt,
+        tables: described.tables.map(table => ({ ...table, card: SLICE_CARDS[table.name] ? sliceDataCard({ id: table.name, grain: table.grain }) : null })),
+        definitions: businessDefinitions(['census', 'admission', 'completed_stay_los', 'current_length_of_stay', 'incident_priority']),
+        rules: ['Census is an observation: sum communities for one day, average (never sum) across days.', 'Episodes are stays, not people; repeat stays count separately.',
+          'Use Facility (community id) to join tables; communities maps ids to names.', 'Dates are ISO text; compare with substr(col,1,10) or BETWEEN on ISO strings.',
+          'No current-time functions: use explicit dates. Results over about 5 KB are truncated: aggregate or LIMIT.'] };
+    } catch (error) {
+      console.warn('Ally analytics unavailable:', error instanceof Error ? error.message : error);
+      return { version: DATA_CARD_VERSION, tables: [], unavailable: 'The analytics tables are being prepared; use the other capabilities for this question.' };
+    }
+  }
   async function catalog(authorization) {
     const sources = listAllyPlatformDataSources(await summary()).filter(s => authorization.grant.slices.includes(s.id) && facilityField(s.fields))
       .map(s => { const fields=authorization.grant.detail?s.fields:reportAggregateFields(s.fields);return {...s,fields,fieldCoverage:s.fieldCoverage?Object.fromEntries(fields.map(field=>[field,s.fieldCoverage[field]])):null}; });
+    const analyticsCard = authorization.grant.capabilities.includes('analytics-sql') ? await analyticsDataCard(authorization) : null;
     return authorization.grant.capabilities.map(id => ({ id, title: metadata[id][0], description: metadata[id][1], inputSchema: schemas[id],
-      ...(capabilityDataCard(id) ? { dataCard: capabilityDataCard(id) } : id === 'platform-data' ? { dataCard: metricDataCard(authorization.grant) } : {}),
+      ...(capabilityDataCard(id) ? { dataCard: capabilityDataCard(id) } : id === 'platform-data' ? { dataCard: metricDataCard(authorization.grant) } : id === 'analytics-sql' ? { dataCard: analyticsCard } : {}),
       ...(id === 'platform-data' ? { sources: sources.map(s => ({ ...analystSourceDefinition(s), definition: sourceTitle(s.id), detailAllowed: authorization.grant.detail, dataCard: sliceDataCard(s) })) } : {}) }));
   }
   async function read(input, authorization, { snapshotOnly = false } = {}) {
     const { step, scope } = input, args = step.input;
     const base = { capability: step.capability, inputHash: reportHash(args), scope, grantRevision: authorization.receipt.revision,
-      requiresDetail: ['client-records','carelog-records','proforma-records','pipeline-records'].includes(step.capability) || step.capability === 'identity-links' && ['links','resolve'].includes(args?.view) || step.capability === 'platform-data' && authorization.grant.detail || step.capability === 'licensing-search' && args.reportId !== undefined,
+      requiresDetail: ['client-records','carelog-records','proforma-records','pipeline-records'].includes(step.capability) || step.capability === 'identity-links' && ['links','resolve'].includes(args?.view) || step.capability === 'platform-data' && authorization.grant.detail || step.capability === 'analytics-sql' && authorization.grant.detail || step.capability === 'licensing-search' && args.reportId !== undefined,
       observedAt: new Date(now()).toISOString(), period: `${scope.from}–${scope.through}`, grain: 'source observation',
       status: 'verified', coverage: 'complete', title: metadata[step.capability][0], note: '', answer: '', revision: '' };
     const queryLimit=schemas[step.capability].properties.query?.maxLength;
@@ -578,6 +601,38 @@ export function createPlatformReportSources({ snapshot = () => readPlatformSnaps
       base.grain = `${plan.dimensions.length ? 'community × ' : ''}${plan.timeGrain === 'none' ? (plan.from === plan.through ? 'single day' : 'period') : plan.timeGrain}`;
       base.period = `${plan.from}–${plan.through}`; base.note = result.notes.join(' ');
       if (result.rows.length <= 100) dataset = platformDataset(base.title, result.rows, result.columns.map(c => ({ key: c.key, label: c.metric ? DAY_MEASURES[/** @type {keyof typeof DAY_MEASURES} */ (c.metric)].label : reportColumnLabel({ key: c.key }), type: c.type })), plan.timeGrain === 'none' ? null : 'period');
+    } else if (step.capability === 'analytics-sql') {
+      reportObject(args, ['sql'], ['title']);
+      let reply;
+      try { reply = await analytics.query(analyticsGrant(authorization), reportAggregateFields, scope, args.sql); }
+      catch (error) {
+        const value = /** @type {any} */ (error);
+        if (value?.statusCode === 400 || value?.statusCode === 422) {
+          const note = `Query needs correction: ${String(value.message).slice(0, 300)}`;
+          return {...base,status:'unavailable',coverage:'partial',answer:null,note,revision:reportHash({args,scope,note})};
+        }
+        throw error;
+      }
+      // Rows as objects (bindable by column name), kept small enough for the
+      // analyst to see the whole result rather than a preview.
+      const rows = [];
+      let bytes = 0;
+      for (const raw of reply.rows) {
+        const row = Object.fromEntries(reply.columns.map((column, index) => [column, raw[index] ?? null]));
+        const size = Buffer.byteLength(JSON.stringify(row)) + 1;
+        if (bytes + size > 5_000) break;
+        rows.push(row); bytes += size;
+      }
+      const truncated = reply.truncated || rows.length < reply.rows.length;
+      result = { columns: reply.columns, rows, rowCount: reply.rowCount, returnedRows: rows.length, truncated, tables: reply.tables, asOfDate: reply.asOfDate };
+      base.title = (args.title ?? 'Governed analytics query').slice(0, 240);
+      base.grain = 'SQL query result over governed published tables';
+      base.observedAt = reply.generatedAt ?? base.observedAt;
+      base.note = [`Published Platform data as of ${reply.asOfDate ?? 'the latest publication'}; tables limited to authorized communities and ${scope.from}–${scope.through}.`,
+        truncated ? `Only ${rows.length} of ${reply.rowCount} rows are shown: aggregate or LIMIT the query.` : ''].filter(Boolean).join(' ');
+      if (truncated) base.coverage = 'partial';
+      const types = reply.columns.map((column, index) => ({ key: column, type: reply.rows.length && reply.rows.every(r => r[index] === null || typeof r[index] === 'number') && reply.rows.some(r => typeof r[index] === 'number') ? 'number' : 'string' }));
+      if (rows.length && rows.length <= 100 && types.length <= 40) dataset = platformDataset(base.title, rows, types, null);
     } else if (step.capability === 'identity-links') {
       reportObject(args, [], ['view','residentKey','pipelineReferralId','pipelineClientId','carelogClientId','linked','offset']);
       const view = args.view ?? 'communities';
