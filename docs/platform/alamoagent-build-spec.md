@@ -1,3 +1,15 @@
+## Governed measure execution — November 29 candidate
+
+Routine measures now reuse complete, fresh source-owned history shards through
+`readPlatformSnapshot`, including on cold replicas. All ten measures use the
+existing `computeDayMeasures` calculation. The publication date and revision are
+retained; stale, incomplete, missing or uncovered inputs use the existing warehouse
+reader. Independent episode/incident warehouse reads run together. Current grants
+are still checked by the source handler before and after reads. No UI, source
+records or admission definitions change. An offline replay isolated 15.044 seconds
+in the old measures read. Focused parity checks cover every measure/grain, scoped
+communities, zero populations and fallback; live deployment/timing remains pending.
+
 ## November 25 exact medication dates — local candidate
 
 The real medication follow-up could count refusals through November 24 but could

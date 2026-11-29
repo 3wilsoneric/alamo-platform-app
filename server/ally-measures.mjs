@@ -1,5 +1,9 @@
 import { DAY_MS, DAILY_CENSUS_DEFINITION, averageDailyCensus, censusBedDays, censusDay, censusEpisodes, censusOnDay } from '../shared/daily-census.mjs';
 import { ALAMO_FACILITIES } from '../shared/community-names.mjs';
+import { readPlatformSnapshot } from './platform-snapshot.mjs';
+import { listAllyPlatformDataSources } from './ally-data-source.mjs';
+import { getSnapshotFreshness } from './snapshot-status.mjs';
+import { createHash } from 'node:crypto';
 
 // Governed measures for any date, day, week or period (W8 "one governed answer").
 // Census, admissions, discharges, length of stay and incident rates are computed
@@ -103,7 +107,7 @@ const round = (value, places = 1) => value === null || !Number.isFinite(value) ?
 /** @param {ReturnType<typeof planDayMeasures>} plan @param {Array<Record<string,any>>} episodeRows @param {Array<Record<string,any>>} incidentRows */
 export function computeDayMeasures(plan, episodeRows, incidentRows = []) {
   const all = censusEpisodes(episodeRows).filter(e => plan.communities.includes(e.facilityId));
-  const incidents = incidentRows.map(r => ({ facilityId: String(r.facility_id), time: censusDay(String(r.incident_date)), count: Number(r.incidents) })).filter(r => r.time !== null && Number.isFinite(r.count));
+  const incidents = incidentRows.map(r => ({ facilityId: String(r.facility_id), time: censusDay(String(r.incident_date)), count: Number(r.incidents) })).filter(r => plan.communities.includes(r.facilityId) && r.time !== null && Number.isFinite(r.count));
   const groups = plan.dimensions.includes('community') ? plan.communities.map(id => ({ id, episodes: all.filter(e => e.facilityId === id), incidents: incidents.filter(i => i.facilityId === id) })) : [{ id: null, episodes: all, incidents }];
   const rows = [];
   for (const group of groups) for (const bucket of plan.buckets) {
@@ -125,16 +129,44 @@ export function computeDayMeasures(plan, episodeRows, incidentRows = []) {
   return rows;
 }
 
-/** @param {ReturnType<typeof planDayMeasures>} plan @param {{execute:(sql:string, options?:any)=>Promise<any>}} deps */
-export async function readDayMeasures(plan, { execute }) {
+/** @param {ReturnType<typeof planDayMeasures>} plan @param {{execute:(sql:string, options?:any)=>Promise<any>,load?:(names:string[])=>Promise<any>,now?:()=>number}} deps */
+export async function readDayMeasures(plan, { execute, load = names => readPlatformSnapshot({tableNames:names}), now = Date.now }) {
+  // Use the same complete, revisioned publication as the dashboards. Loading
+  // only these shards also works on a cold replica; no full database build.
+  let published;
+  try { published = await load(plan.slices); } catch { /* Live source remains available. */ }
+  const summary=published?.reportsSummary, tables=summary?.toolContext?.tables;
+  const sources=listAllyPlatformDataSources(summary);
+  const selected=plan.slices.map(id=>sources.find(s=>s.id===id));
+  const complete=selected.every(s=>s && Array.isArray(tables?.[s.id]) && tables[s.id].length===s.sourceRows &&
+    s.asOfDate && plan.through<=s.asOfDate && !getSnapshotFreshness({generated_at:s.generatedAt},{now:new Date(now())}).stale);
+  if(complete) {
+    const episodes=tables.resident_episode_history;
+    const incidents=(tables.incident_detail_history ?? []).map(r=>({facility_id:String(r.Facility ?? r.facility_id),incident_date:r.Incident_Date_parsed ?? r.incident_date,incidents:1}));
+    // An incomplete schema is not an empty population. Fall back to the owner.
+    const facility=r=>r.Facility ?? r.facility_id;
+    if(episodes.every(r=>facility(r)!=null && Object.hasOwn(r,'admit_date') && Object.hasOwn(r,'discharge_date')) &&
+      incidents.every(r=>r.facility_id!=='undefined' && r.incident_date!==undefined)) {
+      const revision=createHash('sha256').update(JSON.stringify(selected.map(s=>[s.id,s.generatedAt,s.sourceRows]))).digest('hex');
+      return dayMeasureResult(plan,episodes,incidents,{revision,generatedAt:selected.map(s=>s.generatedAt).sort()[0],asOfDate:selected.map(s=>s.asOfDate).sort()[0]});
+    }
+  }
   const { episodes, incidents } = compileDayMeasureQueries(plan);
-  const episodeRows = await execute(episodes, {});
-  const incidentRows = incidents ? await execute(incidents, {}) : [];
+  const [episodeRows, incidentRows] = await Promise.all([execute(episodes, {}), incidents ? execute(incidents, {}) : []]);
+  return dayMeasureResult(plan, episodeRows, incidentRows);
+}
+
+/** One calculation/formatting owner for published and warehouse inputs.
+ * @param {any} plan @param {any[]} episodeRows @param {any[]} incidentRows
+ * @param {{revision:string,generatedAt:string,asOfDate:string}|null} publication */
+export function dayMeasureResult(plan, episodeRows, incidentRows = [], publication = null) {
   for (const rows of [episodeRows, incidentRows]) if (!Array.isArray(rows) || rows.some(row => !row || typeof row !== 'object')) throw Error('Invalid measure result.');
   const rows = computeDayMeasures(plan, episodeRows, incidentRows);
   const columns = [...(plan.dimensions.includes('community') ? [{ key: 'community', type: 'string' }, { key: 'facility_id', type: 'string' }] : []), { key: 'period', type: 'string' }, { key: 'days', type: 'number' },
     ...plan.metrics.map(m => ({ key: m.id, type: 'number', metric: m.id }))];
   return { version: 'ally-measures-v1', measures: plan.metrics.map(({ id, label, unit, additivity, definition }) => ({ id, label, unit, additivity, definition })),
     period: { from: plan.from, through: plan.through, timeGrain: plan.timeGrain }, dimensions: plan.dimensions, columns, rows, returnedRows: rows.length, coverage: 'complete',
-    notes: ['Computed live from governed admission-episode and incident history with the canonical daily census rule; no publication is needed for any date.'] };
+    ...(publication ? { publication } : {}),
+    notes: [publication ? `Computed from complete governed history published ${publication.generatedAt}, data through ${publication.asOfDate}; canonical daily census rule.`
+      : 'Computed live from governed admission-episode and incident history with the canonical daily census rule; no publication is needed for any date.'] };
 }

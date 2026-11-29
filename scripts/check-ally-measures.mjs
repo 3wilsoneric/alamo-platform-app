@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { randomUUID } from 'node:crypto';
-import { computeDayMeasures, compileDayMeasureQueries, isDayMeasureRequest, planDayMeasures } from '../server/ally-measures.mjs';
+import { DAY_MEASURES, readDayMeasures, computeDayMeasures, compileDayMeasureQueries, isDayMeasureRequest, planDayMeasures } from '../server/ally-measures.mjs';
 import { authorizePlatformReportSource } from '../server/ally-report-source-grants.mjs';
 import { createPlatformReportSources } from '../server/ally-report-source.mjs';
 import { EVERYAGENT_TENANT } from '../shared/everyagent-identity.mjs';
@@ -79,7 +79,7 @@ test('measures evidence passes the real Ally evidence validator (dataset shape i
   const { validateReportEvidence } = await import('@alamo/agent-runtime/shared/executive-report-contracts.mjs');
   const { readDayMeasures } = await import('../server/ally-measures.mjs');
   const rows = [{ facility_id: '337', admit_date: '2026-06-01', discharge_date: null }, { facility_id: '344', admit_date: '2026-06-20', discharge_date: null }];
-  const sources = createPlatformReportSources({ measureData: plan => readDayMeasures(plan, { execute: async sql => sql.includes('incident') ? [] : rows }) });
+  const sources = createPlatformReportSources({ measureData: plan => readDayMeasures(plan, { load:async()=>null, execute: async sql => sql.includes('incident') ? [] : rows }) });
   const authorization = { grant: { detail: false, capabilities: ['measures'], slices: ['resident_episode_history'] }, communities: all, receipt: { revision: 'a'.repeat(64) } };
   for (const input of [{ metrics: ['census'], date: '2026-06-25' }, { metrics: ['census', 'admissions'], dimensions: ['community'], timeGrain: 'day', from: '2026-06-24', through: '2026-06-26' }]) {
     const s = { id: 'source-1', capability: 'measures', input };
@@ -87,4 +87,38 @@ test('measures evidence passes the real Ally evidence validator (dataset shape i
     assert.equal(value.status, 'verified');
     assert.doesNotThrow(() => validateReportEvidence(value, s, scope), JSON.stringify(value.dataset?.columns));
   }
+});
+
+test('every measure and grain uses complete fresh publication inputs with exact warehouse parity', async () => {
+  const incidentRows=[{facility_id:'337',incident_date:'2026-06-12',incidents:1},{facility_id:'344',incident_date:'2026-06-13',incidents:1}];
+  const tables={resident_episode_history:episodes,incident_detail_history:incidentRows};
+  const manifest=Object.entries(tables).map(([slice_name,rows])=>({slice_name,fields:Object.keys(rows[0]),row_count:rows.length,as_of_date:'2026-07-01',generated_at:'2026-07-01T08:00:00Z'}));
+  const published={reportsSummary:{toolContext:{manifest,tables}}};
+  const now=()=>Date.parse('2026-07-01T09:00:00Z');
+  let loaded;
+  for(const metric of Object.keys(DAY_MEASURES)) for(const timeGrain of ['none','day','week','month']) for(const dimensions of [[],['community']]) {
+    const plan=planDayMeasures({metrics:[metric],dimensions,timeGrain,from:'2026-06-01',through:'2026-06-30'},scope,['337']);
+    const result=await readDayMeasures(plan,{now,load:async names=>{loaded=names;return published;},execute:async()=>{throw Error('No warehouse query allowed.');}});
+    assert.deepEqual(result.rows,computeDayMeasures(plan,episodes.filter(r=>r.facility_id==='337'),incidentRows.filter(r=>r.facility_id==='337')),metric+' '+timeGrain);
+    assert.deepEqual(loaded,plan.slices,'only required shards, no database warm-up');
+    assert.equal(result.publication.asOfDate,'2026-07-01');
+    if(dimensions.length) assert(result.rows.every(r=>r.facility_id==='337'));
+  }
+  const plan=planDayMeasures({metrics:['census'],date:'2026-06-25'},scope,all);
+  for(const mutate of [
+    p=>{p.reportsSummary.toolContext.tables.resident_episode_history=episodes.slice(0,1);},
+    p=>{p.reportsSummary.toolContext.manifest[0].generated_at='2026-06-20T00:00:00Z';},
+    p=>{p.reportsSummary.toolContext.manifest[0].as_of_date='2026-06-24';},
+    p=>{p.reportsSummary.toolContext.tables.resident_episode_history=episodes.map(({admit_date,...r})=>r);},
+    p=>{p.reportsSummary.toolContext.manifest[0].generated_at='2026-07-03T00:00:00Z';}
+  ]) {
+    const altered=structuredClone(published);mutate(altered);let live=0;
+    const result=await readDayMeasures(plan,{now,load:async()=>altered,execute:async()=>{live++;return episodes;}});
+    assert.equal(live,1,'incomplete/stale/uncovered inputs use the live source');
+    assert.equal(result.publication,undefined);
+    assert.deepEqual(result.rows,computeDayMeasures(plan,episodes));
+  }
+  const empty=structuredClone(published);empty.reportsSummary.toolContext.tables.resident_episode_history=[];empty.reportsSummary.toolContext.manifest[0].row_count=0;
+  const zero=await readDayMeasures(plan,{now,load:async()=>empty,execute:async()=>{throw Error('valid zero should not query');}});
+  assert.equal(zero.rows[0].census,0);assert(zero.publication);
 });
