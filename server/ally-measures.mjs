@@ -129,8 +129,8 @@ export function computeDayMeasures(plan, episodeRows, incidentRows = []) {
   return rows;
 }
 
-/** @param {ReturnType<typeof planDayMeasures>} plan @param {{execute:(sql:string, options?:any)=>Promise<any>,load?:(names:string[])=>Promise<any>,now?:()=>number}} deps */
-export async function readDayMeasures(plan, { execute, load = names => readPlatformSnapshot({tableNames:names}), now = Date.now }) {
+/** @param {ReturnType<typeof planDayMeasures>} plan @param {{execute:(sql:string, options?:any)=>Promise<any>,load?:(names:string[])=>Promise<any>,now?:()=>number,snapshotOnly?:boolean}} deps */
+export async function readDayMeasures(plan, { execute, load = names => readPlatformSnapshot({tableNames:names}), now = Date.now, snapshotOnly = false }) {
   // Use the same complete, revisioned publication as the dashboards. Loading
   // only these shards also works on a cold replica; no full database build.
   let published;
@@ -151,6 +151,7 @@ export async function readDayMeasures(plan, { execute, load = names => readPlatf
       return dayMeasureResult(plan,episodes,incidents,{revision,generatedAt:selected.map(s=>s.generatedAt).sort()[0],asOfDate:selected.map(s=>s.asOfDate).sort()[0]});
     }
   }
+  if (snapshotOnly) throw Error('A complete, fresh published measure is unavailable.');
   const { episodes, incidents } = compileDayMeasureQueries(plan);
   const [episodeRows, incidentRows] = await Promise.all([execute(episodes, {}), incidents ? execute(incidents, {}) : []]);
   return dayMeasureResult(plan, episodeRows, incidentRows);

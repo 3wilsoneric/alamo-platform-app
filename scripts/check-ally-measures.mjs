@@ -117,6 +117,7 @@ test('every measure and grain uses complete fresh publication inputs with exact 
     assert.equal(live,1,'incomplete/stale/uncovered inputs use the live source');
     assert.equal(result.publication,undefined);
     assert.deepEqual(result.rows,computeDayMeasures(plan,episodes));
+    await assert.rejects(readDayMeasures(plan,{now,snapshotOnly:true,load:async()=>altered,execute:async()=>assert.fail('Preparation must never wait for the warehouse')}),/published measure is unavailable/);
   }
   const empty=structuredClone(published);empty.reportsSummary.toolContext.tables.resident_episode_history=[];empty.reportsSummary.toolContext.manifest[0].row_count=0;
   const zero=await readDayMeasures(plan,{now,load:async()=>empty,execute:async()=>{throw Error('valid zero should not query');}});

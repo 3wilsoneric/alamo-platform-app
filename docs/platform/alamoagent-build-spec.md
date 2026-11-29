@@ -8,7 +8,18 @@ reader. Independent episode/incident warehouse reads run together. Current grant
 are still checked by the source handler before and after reads. No UI, source
 records or admission definitions change. An offline replay isolated 15.044 seconds
 in the old measures read. Focused parity checks cover every measure/grain, scoped
-communities, zero populations and fallback; live deployment/timing remains pending.
+communities, zero populations and fallback. The deployed source read fell from
+15.044 seconds to 594 ms on the first source-only check and 41 ms inside the
+single live model answer. That answer was correct but took 15.778 seconds
+server-side; the under-ten-second objective remains unverified.
+
+The follow-on candidate reuses the existing preparation operation to supply six
+governed flow measures (census, admissions, discharges, net change, resident-days,
+average census), plus permitted age statistics, before the model's first exchange.
+Prepared measures require complete fresh publications and never query the warehouse.
+Missing optional facts leave the full investigation path available. Current grants
+and exact date/community scope still apply. No question-specific routing, UI change,
+new data store or extra paid evaluation is introduced.
 
 ## November 25 exact medication dates — local candidate
 

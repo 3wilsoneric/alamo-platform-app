@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { createPlatformReportSourceHandler } from '../server/ally-report-source-api.mjs';
 import { createPlatformReportSources } from '../server/ally-report-source.mjs';
 import { readAllyPlatformData } from '../server/ally-data-source.mjs';
+import { readDayMeasures } from '../server/ally-measures.mjs';
 import { EVERYAGENT_TENANT } from '../shared/everyagent-identity.mjs';
 import { EXECUTIVE_REPORT_SOURCE_PATH } from '@alamo/agent-runtime/shared/executive-report-contracts.mjs';
 
@@ -17,7 +18,8 @@ function fixture() {
     tables: { resident_profile: [{ facility_id: '337', facility_name: 'San Pablo', age: 40 }, { facility_id: '337', facility_name: 'San Pablo', age: null }, { facility_id: '345', facility_name: 'Santa Clarita', age: 80 }] }
   } } };
   let mutate = () => {}, warehouse = 0;
-  const sources = createPlatformReportSources({ now: () => now, snapshot: async () => published, data: async (query, options) => {
+  const sources = createPlatformReportSources({ now: () => now, snapshot: async () => published,
+    measureData:(plan,options)=>readDayMeasures(plan,{...options,now:()=>now,load:async()=>published,execute:async()=>{warehouse++;throw Error('Warehouse forbidden during prepare');}}), data: async (query, options) => {
     const result = await readAllyPlatformData(query, { ...options, execute: async () => { warehouse++; throw Error('Warehouse forbidden during prepare'); } });
     mutate(); return result;
   } });
@@ -58,4 +60,18 @@ test('grant changes during preparation prevent returning the collected facts', a
     });
     const response = await f.send(); assert.equal(response.status, 403); assert.equal(response.body.prepared, undefined);
   }
+});
+
+test('routine flow facts are prepared together with exact dates, communities and no warehouse fallback',async()=>{
+  const f=fixture();f.grant.capabilities=['measures'];f.grant.slices=['resident_episode_history'];f.grant.detail=false;
+  const episodes=[{Facility:'337',admit_date:'2026-01-01',discharge_date:'2026-11-02'},{Facility:'337',admit_date:'2026-11-20',discharge_date:null},{Facility:'345',admit_date:'2026-01-01',discharge_date:null}];
+  f.published.reportsSummary.toolContext.tables.resident_episode_history=episodes;
+  const manifest={slice_name:'resident_episode_history',row_count:3,fields:Object.keys(episodes[0]),generated_at:new Date(now).toISOString(),as_of_date:'2026-11-23'};
+  f.published.reportsSummary.toolContext.manifest.push(manifest);
+  const scope={communityIds:['337'],from:'2026-11-01',through:'2026-11-23'};
+  const response=await f.send(scope);assert.equal(response.status,200);assert.equal(response.body.prepared.length,1);
+  const fact=response.body.prepared[0].value;assert.equal(fact.period,'2026-11-01–2026-11-23');assert.equal(fact.grantRevision,response.body.grant.revision);
+  assert.deepEqual(fact.dataset.rows,[{community:'San Pablo',facility_id:'337',period:'2026-11-01–2026-11-23',days:23,census:1,admissions:1,discharges:1,net_change:0,resident_days:5,average_census:0.2}]);
+  manifest.row_count=4;assert.deepEqual((await f.send(scope)).body.prepared,[]);assert.equal(f.warehouse(),0);
+  f.grant.slices=[];assert.deepEqual((await f.send(scope)).body.prepared,[],'optional facts cannot expand a grant');
 });

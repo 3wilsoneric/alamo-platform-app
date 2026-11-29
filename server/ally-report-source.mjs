@@ -213,7 +213,7 @@ const queryRejection = error => {
 // output. The standard loader retains missing-publication/fallback behavior.
 export function createPlatformReportSources({ snapshot = () => readPlatformSnapshot({ tableNames: [] }),
   summary = async () => (await snapshot())?.reportsSummary || getReportsSummaryData(), data = readAllyPlatformData,
-  analytics = createAllyAnalytics(), pipeline = getPipelineAdmissionsSummary, incidents = getExecutiveDirectorIncidents, licensing = getLicensingLibrary, licensingReport = getLicensingReport, knowledge = createWorkflowKnowledgeSource(), clientRecords = readAllyClientRecords, carelog = createCarelogAnalystSource(), proforma = createProformaAnalystSource(), pipelineRecords = createPipelineAnalystSource(), profileData = profileAllyPlatformData, metricData = readAllyMetrics, history = createSnapshotHistory(), measureData = (/** @type {any} */ plan) => readDayMeasures(plan, { execute: queryDatabricks }), now = Date.now } = {}) {
+  analytics = createAllyAnalytics(), pipeline = getPipelineAdmissionsSummary, incidents = getExecutiveDirectorIncidents, licensing = getLicensingLibrary, licensingReport = getLicensingReport, knowledge = createWorkflowKnowledgeSource(), clientRecords = readAllyClientRecords, carelog = createCarelogAnalystSource(), proforma = createProformaAnalystSource(), pipelineRecords = createPipelineAnalystSource(), profileData = profileAllyPlatformData, metricData = readAllyMetrics, history = createSnapshotHistory(), measureData = (/** @type {any} */ plan, { snapshotOnly = false } = {}) => readDayMeasures(plan, { execute: queryDatabricks, snapshotOnly }), now = Date.now } = {}) {
   // The analytics grant: aggregate-only assignments see only aggregate tables and fields.
   const analyticsGrant = authorization => ({ communities: authorization.communities, detail: authorization.grant.detail,
     slices: authorization.grant.detail ? authorization.grant.slices : authorization.grant.slices.filter(id => REPORT_AGGREGATE_SLICES.has(id)) });
@@ -596,7 +596,7 @@ export function createPlatformReportSources({ snapshot = () => readPlatformSnaps
       catch (error) { const v = /** @type {any} */ (error); if (v?.code !== 'ally_metric_invalid') throw error;
         const note = `Query needs correction: ${v.metricCode}${v.allowed ? ` (allowed: ${[].concat(v.allowed).slice(0, 12).join(', ')})` : ''}.`;
         return {...base,status:'unavailable',coverage:'partial',answer:null,note,revision:reportHash({args,scope,note})}; }
-      result = await measureData(plan);
+      result = await measureData(plan, { snapshotOnly });
       base.observedAt = result.publication?.generatedAt ?? new Date(now()).toISOString();
       base.title = `Governed measures: ${plan.metrics.map(m => m.label).join(', ')}`.slice(0, 240);
       base.grain = `${plan.dimensions.length ? 'community × ' : ''}${plan.timeGrain === 'none' ? (plan.from === plan.through ? 'single day' : 'period') : plan.timeGrain}`;
@@ -716,7 +716,9 @@ export function createPlatformReportSources({ snapshot = () => readPlatformSnaps
     // Small source-owned context, not a second warehouse or an intent router.
     // Missing/partial snapshots simply leave the normal investigation available.
     /** @type {Array<{capability:string,input:Record<string,any>}>} */
-    const candidates = [{ capability: 'resident-flow', input: { view: 'occupancy' } }];
+    const candidates = authorization.grant.slices.includes('resident_episode_history')
+      ? [{ capability: 'measures', input: { metrics: ['census', 'admissions', 'discharges', 'net_change', 'resident_days', 'average_census'], dimensions: ['community'] } }]
+      : [];
     if (authorization.grant.detail && authorization.grant.slices.includes('resident_profile')) {
       candidates.push({ capability: 'platform-data', input: { slice: 'resident_profile', operation: 'statistics', measure: 'Age', groupBy: ['Facility_Name'], dateField: null } });
     }
