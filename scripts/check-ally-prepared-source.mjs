@@ -71,7 +71,8 @@ test('routine flow facts are prepared together with exact dates, communities and
   const scope={communityIds:['337'],from:'2026-11-01',through:'2026-11-23'};
   const response=await f.send(scope);assert.equal(response.status,200);assert.equal(response.body.prepared.length,1);
   const fact=response.body.prepared[0].value;assert.equal(fact.period,'2026-11-01–2026-11-23');assert.equal(fact.grantRevision,response.body.grant.revision);
-  assert.deepEqual(fact.dataset.rows,[{community:'San Pablo',facility_id:'337',period:'2026-11-01–2026-11-23',days:23,census:1,admissions:1,discharges:1,net_change:0,resident_days:5,average_census:0.2}]);
+  assert.deepEqual(JSON.parse(fact.answer).rows,[{community:'San Pablo',facility_id:'337',period:'2026-11-01–2026-11-23',days:23,census:1,admissions:1,discharges:1,net_change:0,resident_days:5,average_census:0.2}],'original scoped evidence remains complete');
+  assert.deepEqual(fact.dataset.rows,[{community:'San Pablo',census:1,admissions:1,discharges:1,net_change:0,resident_days:5,average_census:0.2}],'rendered table omits technical and repeated fields');
   manifest.row_count=4;assert.deepEqual((await f.send(scope)).body.prepared,[]);assert.equal(f.warehouse(),0);
   f.grant.slices=[];assert.deepEqual((await f.send(scope)).body.prepared,[],'optional facts cannot expand a grant');
 });

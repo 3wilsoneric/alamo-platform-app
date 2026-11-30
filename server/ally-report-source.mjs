@@ -603,7 +603,10 @@ export function createPlatformReportSources({ snapshot = () => readPlatformSnaps
       base.title = `Governed measures: ${plan.metrics.map(m => m.label).join(', ')}`.slice(0, 240);
       base.grain = `${plan.dimensions.length ? 'community × ' : ''}${plan.timeGrain === 'none' ? (plan.from === plan.through ? 'single day' : 'period') : plan.timeGrain}`;
       base.period = `${plan.from}–${plan.through}`; base.note = result.notes.join(' ');
-      if (result.rows.length <= 100) dataset = platformDataset(base.title, result.rows, result.columns.map(c => ({ key: c.key, label: c.metric ? DAY_MEASURES[/** @type {keyof typeof DAY_MEASURES} */ (c.metric)].label : reportColumnLabel({ key: c.key }), type: c.type })), plan.timeGrain === 'none' ? null : 'period');
+      // Presentation keeps the dimensions and requested measures. Technical
+      // identifiers, duration and constant period remain in the original answer.
+      const displayColumns = result.columns.filter(c => c.metric || c.key === 'community' || c.key === 'period' && plan.timeGrain !== 'none');
+      if (result.rows.length <= 100) dataset = platformDataset(base.title, result.rows.map(row => Object.fromEntries(displayColumns.map(c => [c.key, row[c.key]]))), displayColumns.map(c => ({ key: c.key, label: c.metric ? DAY_MEASURES[/** @type {keyof typeof DAY_MEASURES} */ (c.metric)].label : reportColumnLabel({ key: c.key }), type: c.type })), plan.timeGrain === 'none' ? null : 'period');
     } else if (step.capability === 'analytics-sql') {
       reportObject(args, ['sql'], ['title']);
       let reply;

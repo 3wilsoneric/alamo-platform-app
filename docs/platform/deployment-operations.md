@@ -1,3 +1,23 @@
+## November 29: inline Ally queries and dataset tables
+
+Owner authorized this bounded deployment and one real question. Platform source
+`2695a92`, ready revision `alamo-platform-prod-web--ally-inline-2695a92`, image
+`sha256:c76ddd43fae477626a672a40e277e019c39b96af33f191c5fa577c0e2cf4b51a`.
+Only the analytical source bundle changed; UI, six supporting files, grants and
+records are unchanged. Rollback image:
+`sha256:40f80b32a4626f9684074e8e58face9c7c9d3650b0ad6775ac7b76b742ab3d3d`.
+
+Complete original evidence remains while the table projects readable columns.
+Worker `c0319db` combines the brief with the first query and uses native tables.
+Model, reasoning and allowances are unchanged. Gates passed: engine 66.6s,
+Platform 119s. Prepared-source assertions verify original and displayed data.
+
+The single November 1–28 movement answer matched all warehouse figures:
+541 + 17 − 11 = 547. Send-to-visible 15.001s, server 14.278s, queue 1.585s,
+source 48ms. Three model calls included a repair for unbound prose dates, so
+ten seconds remains unmet. Cost $0.308497; no further paid test. Private Suite:
+`.state/ally-inline-reports-20261129/verification.json`, saved trace and screenshot.
+
 ## November 25: daily medication source staged, application publication pending
 
 Created only the derived warehouse view

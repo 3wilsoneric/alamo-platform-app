@@ -86,6 +86,10 @@ test('measures evidence passes the real Ally evidence validator (dataset shape i
     const value = await sources.read({ subjectId: user, scope, step: s }, authorization);
     assert.equal(value.status, 'verified');
     assert.doesNotThrow(() => validateReportEvidence(value, s, scope), JSON.stringify(value.dataset?.columns));
+    assert(!value.dataset.columns.some(c=>['facility_id','days'].includes(c.key)),'internal identifiers and repeated duration do not become report columns');
+    assert.equal(value.dataset.columns.some(c=>c.key==='period'),input.timeGrain==='day','period is a displayed dimension only when it varies');
+    const original=JSON.parse(value.answer);assert(original.rows.every(row=>Object.hasOwn(row,'days')&&Object.hasOwn(row,'period')),'original evidence stays intact');
+    for(const row of value.dataset.rows)assert.deepEqual(Object.keys(row),value.dataset.columns.map(c=>c.key),'only declared display columns are serialized to the renderer');
   }
 });
 

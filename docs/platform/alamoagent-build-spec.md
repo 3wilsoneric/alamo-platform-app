@@ -1,3 +1,15 @@
+## Dataset-backed measure tables — November 29 deployed
+
+The measures adapter now presents only requested metrics and meaningful dimensions
+to Ally's existing table renderer. Original evidence retains identifiers, duration
+and period for inspection and numeric bindings. No counting rules, queries, grants,
+UI or source records change. The real evidence validator checks every displayed row
+against its declared columns. Measures and prepared-source checks pass; the scoped
+gate passed in 119s. Ready revision `ally-inline-2695a92`. The single live answer
+uses the native table and matches all six warehouse rows. Send-to-visible was
+15.001s; a publication retry means ten seconds remains unmet. No second paid
+question ran. See the [deployment receipt](deployment-operations.md#november-29-inline-ally-queries-and-dataset-tables).
+
 ## Compact governed report execution — November 29 deployed
 
 The canonical measures owner now computes opening census and reconciliation
