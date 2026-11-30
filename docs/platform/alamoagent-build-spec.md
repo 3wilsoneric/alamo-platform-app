@@ -1,3 +1,21 @@
+## Compact governed report execution — November 29 deployed
+
+The canonical measures owner now computes opening census and reconciliation
+alongside existing metrics. Optional totals recompute averages/medians from the
+scoped records; sorting keeps each period's total last. The query remains scoped,
+read-only and bound to a complete publication or the existing warehouse fallback.
+No UI, source records, grants or counting definitions change. Boundary, same-day,
+repeat-episode, filtered-total and nonadditive-total regressions pass. Revision
+`ally-metrics-f6bc179` is live; its immutable image is
+`sha256:40f80b32a4626f9684074e8e58face9c7c9d3650b0ad6775ac7b76b742ab3d3d`.
+The single same-question model answer matched all five communities and the total
+against the independent warehouse query (541 + 17 − 11 = 547). Source reading
+took 42ms in that run; server time was 20.228s and the browser observed it by
+23.586s. Exact paint time was not captured; the ten-second target remains unmet.
+History reopened correctly. The focused release gate passed in 118.442s after
+repairing the missing ignored local environment file and its permissions.
+Private Suite receipt: `.state/ally-compact-reports-20261129/verification.json`.
+
 ## Governed measure execution — November 29 candidate
 
 Routine measures now reuse complete, fresh source-owned history shards through

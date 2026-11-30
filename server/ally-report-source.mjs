@@ -60,6 +60,8 @@ const schemas = {
   'licensing-search': objectSchema({ query: {type:'string',minLength:1,maxLength:120}, type: { enum: ['Complaint', 'Inspection', 'Other'] }, reportId:string, offset:{type:'integer',minimum:0},revision:string }),
   'proforma-search': objectSchema({ query: {type:'string',minLength:1,maxLength:200} }),
   measures: objectSchema({ metrics:{type:'array',items:{enum:Object.keys(DAY_MEASURES)},minItems:1,maxItems:6,uniqueItems:true}, dimensions:{type:'array',items:{enum:['community']},maxItems:1},
+    includeTotal:{type:'boolean',description:'Append a correctly aggregated portfolio total per period; averages and medians use underlying episodes, not sums of community values.'},
+    sort:objectSchema({metric:{enum:Object.keys(DAY_MEASURES)},direction:{enum:['asc','desc']}}),
     timeGrain:{enum:['none','day','week','month']}, date:{type:'string',pattern:'^20\\d{2}-\\d{2}-\\d{2}$',description:'One day, e.g. census on that date.'},
     from:{type:'string',description:'YYYY-MM-DD or YYYY-MM; defaults to the report scope.'}, through:{type:'string',description:'YYYY-MM-DD or YYYY-MM.'},
     filters:{type:'array',maxItems:1,items:objectSchema({dimension:{enum:['community']},op:{enum:['in']},values:{type:'array',items:{type:'string'},minItems:1,maxItems:5}})}, limit:{type:'integer',minimum:1,maximum:500} }),

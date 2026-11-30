@@ -13,6 +13,10 @@ const EPISODES = 'Admission episodes from v_tool_resident_episode_history (count
 export const DAY_MEASURES = Object.freeze({
   census: { label: 'Census', unit: 'residents', additivity: 'summed across communities for one day; never summed across days',
     definition: `Residents in-house on the day (on the date, or the last day of each period). ${DAILY_CENSUS_DEFINITION}` },
+  opening_census: { label: 'Opening census', unit: 'residents', additivity: 'summed across communities for one day; never summed across periods',
+    definition: `Census on the day before the period starts. ${DAILY_CENSUS_DEFINITION}` },
+  reconciliation_difference: { label: 'Reconciliation difference', unit: 'residents', additivity: 'additive across communities',
+    definition: 'Opening census plus actual admission episodes minus actual discharge episodes minus closing census. Zero means the period reconciles.' },
   average_census: { label: 'Average daily census', unit: 'residents', additivity: 'non-additive across days',
     definition: `Mean of the daily census over every day in the period. ${DAILY_CENSUS_DEFINITION}` },
   resident_days: { label: 'Resident-days', unit: 'resident-days', additivity: 'additive',
@@ -40,12 +44,12 @@ export function isDayMeasureRequest(request) {
   if (!request || typeof request !== 'object') return false;
   const dayBound = value => typeof value === 'string' && DATE.test(value);
   return request.date !== undefined || dayBound(request.from) || dayBound(request.through) || ['day', 'week'].includes(request.timeGrain) ||
-    (Array.isArray(request.metrics) && request.metrics.some(id => ['census', 'resident_days', 'completed_stay_los_median', 'completed_stay_los_average', 'incidents_per_1000_resident_days'].includes(id)));
+    (Array.isArray(request.metrics) && request.metrics.some(id => ['census', 'resident_days', 'completed_stay_los_median', 'completed_stay_los_average', 'incidents_per_1000_resident_days', 'opening_census', 'reconciliation_difference'].includes(id)));
 }
 
 /** @param {any} request @param {{from:string,through:string}} scope @param {string[]} communities */
 export function planDayMeasures(request, scope, communities) {
-  const allowedKeys = ['metrics', 'dimensions', 'timeGrain', 'filters', 'limit', 'from', 'through', 'date'];
+  const allowedKeys = ['metrics', 'dimensions', 'timeGrain', 'filters', 'limit', 'from', 'through', 'date', 'includeTotal', 'sort'];
   const extra = Object.keys(request).find(k => !allowedKeys.includes(k));
   if (extra) throw error('unknown_field', `query.${extra.replace(/[^A-Za-z0-9_]/g, '').slice(0, 60)}`, allowedKeys);
   const ids = Object.keys(DAY_MEASURES);
@@ -53,6 +57,10 @@ export function planDayMeasures(request, scope, communities) {
   request.metrics.forEach((id, i) => { if (!Object.hasOwn(DAY_MEASURES, id)) throw error('unknown_metric', `query.metrics[${i}]`, ids); });
   const dimensions = request.dimensions ?? [];
   if (!Array.isArray(dimensions) || dimensions.some(d => d !== 'community') || dimensions.length > 1) throw error('dimension_not_supported', 'query.dimensions', ['community']);
+  if (request.includeTotal !== undefined && typeof request.includeTotal !== 'boolean') throw error('total_invalid', 'query.includeTotal');
+  const includeTotal = request.includeTotal === true && dimensions.includes('community');
+  const sort = request.sort ?? null;
+  if (sort !== null && (typeof sort !== 'object' || Array.isArray(sort) || Object.keys(sort).some(k => !['metric','direction'].includes(k)) || !request.metrics.includes(sort.metric) || !['asc','desc'].includes(sort.direction))) throw error('sort_invalid', 'query.sort');
   const timeGrain = request.timeGrain ?? 'none';
   if (!['none', 'day', 'week', 'month'].includes(timeGrain)) throw error('time_grain_not_supported', 'query.timeGrain', ['none', 'day', 'week', 'month']);
   let selected = communities;
@@ -80,11 +88,11 @@ export function planDayMeasures(request, scope, communities) {
     buckets.push({ period: timeGrain === 'month' ? key(t).slice(0, 7) : next === t ? key(t) : `${key(t)}–${key(next)}`, start: t, end: next });
     t = next + DAY_MS;
   }
-  if (buckets.length * (dimensions.length ? selected.length : 1) > limit) throw error('too_many_rows', 'query.timeGrain', [`at most ${limit} rows`]);
+  if (buckets.length * (dimensions.length ? selected.length + Number(includeTotal) : 1) > limit) throw error('too_many_rows', 'query.timeGrain', [`at most ${limit} rows`]);
   const metrics = request.metrics.map(id => ({ id, ...DAY_MEASURES[id] }));
   const slices = ['resident_episode_history', ...(metrics.some(m => NEEDS_INCIDENTS.has(m.id)) ? ['incident_detail_history'] : [])];
   const probes = slices.map(slice => ({ id: `measure-${slice}`, capability: 'platform-data', input: { slice, operation: 'count', groupBy: ['Facility'] } }));
-  return { kind: 'day', metrics, dimensions, timeGrain, communities: selected, from, through, buckets, limit, slices, probes };
+  return { kind: 'day', metrics, dimensions, timeGrain, communities: selected, from, through, buckets, limit, slices, probes, includeTotal, sort };
 }
 
 /** @param {ReturnType<typeof planDayMeasures>} plan */
@@ -108,7 +116,9 @@ const round = (value, places = 1) => value === null || !Number.isFinite(value) ?
 export function computeDayMeasures(plan, episodeRows, incidentRows = []) {
   const all = censusEpisodes(episodeRows).filter(e => plan.communities.includes(e.facilityId));
   const incidents = incidentRows.map(r => ({ facilityId: String(r.facility_id), time: censusDay(String(r.incident_date)), count: Number(r.incidents) })).filter(r => plan.communities.includes(r.facilityId) && r.time !== null && Number.isFinite(r.count));
+  /** @type {Array<{id:string|null,episodes:typeof all,incidents:typeof incidents}>} */
   const groups = plan.dimensions.includes('community') ? plan.communities.map(id => ({ id, episodes: all.filter(e => e.facilityId === id), incidents: incidents.filter(i => i.facilityId === id) })) : [{ id: null, episodes: all, incidents }];
+  if (plan.includeTotal) groups.push({ id: null, episodes: all, incidents });
   const rows = [];
   for (const group of groups) for (const bucket of plan.buckets) {
     const days = Math.round((bucket.end - bucket.start) / DAY_MS) + 1;
@@ -117,15 +127,19 @@ export function computeDayMeasures(plan, episodeRows, incidentRows = []) {
     const stays = discharged.map(e => Math.round((/** @type {number} */ (e.discharged) - e.admitted) / DAY_MS));
     const incidentCount = group.incidents.filter(i => /** @type {number} */ (i.time) >= bucket.start && /** @type {number} */ (i.time) <= bucket.end).reduce((n, i) => n + i.count, 0);
     const values = {
+      opening_census: censusOnDay(group.episodes, bucket.start - DAY_MS),
       census: censusOnDay(group.episodes, bucket.end), average_census: round(averageDailyCensus(group.episodes, bucket.start, bucket.end)), resident_days: residentDays,
       admissions: group.episodes.filter(e => e.admitted >= bucket.start && e.admitted <= bucket.end).length, discharges: discharged.length,
       completed_stay_los_median: median(stays), completed_stay_los_average: round(stays.length ? stays.reduce((a, b) => a + b, 0) / stays.length : null),
       incidents: incidentCount, incidents_per_1000_resident_days: residentDays ? round(incidentCount / residentDays * 1000, 2) : null };
     values.net_change = values.admissions - values.discharges;
+    values.reconciliation_difference = values.opening_census + values.net_change - values.census;
     const facility = group.id ? ALAMO_FACILITIES.find(f => f.facilityId === group.id) : null;
-    rows.push({ ...(group.id ? { community: facility?.shortName ?? group.id, facility_id: group.id } : {}), period: bucket.period, days,
+    rows.push({ ...(plan.dimensions.includes('community') ? { community: group.id ? facility?.shortName ?? group.id : 'Total', facility_id: group.id } : {}), period: bucket.period, days,
       ...Object.fromEntries(plan.metrics.map(m => [m.id, values[m.id] ?? null])) });
   }
+  if (plan.sort) rows.sort((a,b) => a.period.localeCompare(b.period) || Number(a.facility_id === null) - Number(b.facility_id === null) ||
+    (a[plan.sort.metric] === null ? (b[plan.sort.metric] === null ? 0 : 1) : b[plan.sort.metric] === null ? -1 : (a[plan.sort.metric] - b[plan.sort.metric]) * (plan.sort.direction === 'desc' ? -1 : 1)) || String(a.community ?? '').localeCompare(String(b.community ?? '')));
   return rows;
 }
 

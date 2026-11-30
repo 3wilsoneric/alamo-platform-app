@@ -123,3 +123,35 @@ test('every measure and grain uses complete fresh publication inputs with exact 
   const zero=await readDayMeasures(plan,{now,load:async()=>empty,execute:async()=>{throw Error('valid zero should not query');}});
   assert.equal(zero.rows[0].census,0);assert(zero.publication);
 });
+
+test('one period result reconciles movement and ranks communities with the total last', () => {
+  const plan=planDayMeasures({metrics:['opening_census','admissions','discharges','net_change','census','reconciliation_difference'],dimensions:['community'],from:'2026-06-01',through:'2026-06-30',includeTotal:true,sort:{metric:'net_change',direction:'desc'}},scope,all);
+  const rows=computeDayMeasures(plan,episodes);
+  assert.equal(rows.length,6);
+  assert.equal(rows[0].facility_id,'337');
+  assert.deepEqual(rows[0],{community:'San Pablo',facility_id:'337',period:'2026-06-01–2026-06-30',days:30,opening_census:0,admissions:3,discharges:2,net_change:1,census:1,reconciliation_difference:0});
+  const total=rows.at(-1);
+  assert.equal(total.community,'Total');assert.equal(total.facility_id,null);
+  assert.deepEqual([total.opening_census,total.admissions,total.discharges,total.net_change,total.census,total.reconciliation_difference],[1,3,2,1,2,0]);
+  assert(rows.every(r=>r.reconciliation_difference===0));
+});
+test('portfolio totals recompute nonadditive measures and respect filters and row limits', () => {
+  const request={metrics:['average_census','completed_stay_los_average','completed_stay_los_median'],dimensions:['community'],from:'2026-06-01',through:'2026-06-30',includeTotal:true};
+  const records=[...episodes,{facility_id:'344',admit_date:'2026-05-01',discharge_date:'2026-06-30'}];
+  const total=computeDayMeasures(planDayMeasures(request,scope,all),records).at(-1);
+  assert.equal(total.completed_stay_los_median,25);
+  assert.equal(total.completed_stay_los_average,31.7);
+  const filtered=computeDayMeasures(planDayMeasures({...request,filters:[{dimension:'community',op:'in',values:['337']}]},scope,all),records);
+  assert.equal(filtered.at(-1).completed_stay_los_median,17.5);
+  assert.throws(()=>planDayMeasures({...request,limit:5},scope,all),/too_many_rows/);
+  assert.throws(()=>planDayMeasures({...request,includeTotal:'yes'},scope,all),/total_invalid/);
+  assert.throws(()=>planDayMeasures({...request,sort:{metric:'admissions',direction:'desc'}},scope,all),/sort_invalid/);
+});
+test('opening balance handles period boundaries, same-day episodes and repeated stays', () => {
+  const records=[{facility_id:'337',admit_date:'2026-05-01',discharge_date:'2026-06-01'},
+    {facility_id:'337',admit_date:'2026-06-01',discharge_date:'2026-06-01'},
+    {facility_id:'337',admit_date:'2026-06-02',discharge_date:null},
+    {facility_id:'337',admit_date:'2026-05-01',discharge_date:'2026-05-31'}];
+  const rows=computeDayMeasures(planDayMeasures({metrics:['opening_census','admissions','discharges','census','reconciliation_difference'],from:'2026-06-01',through:'2026-06-02',timeGrain:'day'},scope,['337']),records);
+  assert.deepEqual(rows.map(r=>[r.opening_census,r.admissions,r.discharges,r.census,r.reconciliation_difference]),[[1,1,2,0,0],[0,1,0,1,0]]);
+});
