@@ -29,7 +29,7 @@ export function createPipelineAnalystSource({ env = process.env, fetchImpl = fet
   }
   const read = async (args, { subjectId }) => {
     reportSubject(subjectId);
-    reportObject(args, [], ['fields','from','through','dateField','referralRevision','view','referralId','referralIds','assessmentId','query','community','owner','month','workspaceStatus','cursor','sourceRevision','documentId','page','documentHash','pointer','paths','search','columns','offset','revision']);
+    reportObject(args, [], ['fields','from','through','dateField','referralRevision','view','referralId','referralIds','assessmentId','query','community','owner','month','workspaceStatus','decisionOutcome','cursor','sourceRevision','documentId','page','documentHash','pointer','paths','search','columns','offset','revision']);
     const { pointer, paths, search, columns, offset, revision, ...selection } = args;
     const origin = env.ALLY_PIPELINE_ORIGIN, secret = env.PIPELINE_ALLY_SOURCE_SECRET;
     if (!origin || !secret) throw Error('Pipeline analytical reads are not connected.');

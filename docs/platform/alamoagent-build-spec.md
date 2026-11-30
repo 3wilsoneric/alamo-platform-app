@@ -1407,3 +1407,12 @@ The canonical browser check passes at 320/390/1440 pixels, including existing
 history, revoked access, charts, PDF and scope behavior; TypeScript passes.
 These are controlled interface checks, not new model-quality evidence. The
 native executor remains disabled in production, and no Platform release occurred.
+
+## Pipeline cohort source contract
+
+The read-only Pipeline directory accepts `decisionOutcome` (accepted/declined)
+with workspace status. The native source applies it before counts and paging.
+Directory rows expose the recorded current decision timestamp, explicit nulls,
+and existing workspace paths. Planned dates remain separate from confirmed
+arrivals; the filter does not imply that an active record is waiting. Current
+source grants and the existing connector identity are unchanged.

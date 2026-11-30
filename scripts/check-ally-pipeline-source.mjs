@@ -15,6 +15,7 @@ const source=createPipelineAnalystSource({env,fetchImpl:async(url,init)=>{
   assert.equal(target.origin,env.ALLY_PIPELINE_ORIGIN);assert.equal(target.pathname,'/api/integrations/platform/ally');
   assert.equal(init.method,'GET');assert.equal(init.redirect,'error');assert.equal(init.headers.authorization,'Bearer fixture-only');
   assert.equal(init.headers['x-ally-subject'],person);assert.equal(init.headers['x-ally-tenant'],EVERYAGENT_TENANT);
+  if(selection.decisionOutcome!==undefined)assert.equal(selection.decisionOutcome,'accepted');
   assert.equal(selection.pointer,undefined);assert.equal(selection.offset,undefined);
   return new Response(JSON.stringify({schemaVersion:1,owner:'pipeline',view:selection.view??'catalog',complete:true,
     readAt:new Date(Date.UTC(2026,10,24,0,0,read++)).toISOString(),data:listData ?? data}),{status,headers:{'content-type':contentType}});
@@ -32,10 +33,10 @@ assert.deepEqual(page.page,{sourceRevision:8,referralRevision:10,total:23,next_c
 assert(page.nextOffset>0&&page.nextOffset<20);assert.equal(page.incomplete,true);
 const rest=await source({view:'assessment-review',offset:page.nextOffset,revision:page.revision},actor);
 assert.equal(rest.items[0].referralId,page.nextOffset+1,'Response continuation retains the list selection.');
-const projected=await source({view:'directory',columns:['referralId','owner']},actor);
+const projected=await source({view:'directory',workspaceStatus:'active',decisionOutcome:'accepted',columns:['referralId','owner']},actor);
 assert.equal(projected.items.length,20);assert.equal(projected.nextOffset,null);assert.equal(projected.page.next_cursor,'next-page');
 assert.equal(projected.items[0].answer,undefined);
-const explicit=await source({view:'directory',pointer:'/data/records',columns:['referralId','owner']},actor);
+const explicit=await source({view:'directory',workspaceStatus:'active',decisionOutcome:'accepted',pointer:'/data/records',columns:['referralId','owner']},actor);
 assert.deepEqual(explicit.page,projected.page,'Selecting the canonical record array explicitly preserves native pagination.');
 assert.deepEqual(explicit.items,projected.items);assert.equal(explicit.revision,projected.revision);
 assert.equal((await source({view:'directory',pointer:'/data/total'},actor)).value,23,'Explicit pointers keep their existing meaning.');
