@@ -6,8 +6,10 @@ import {resolveEveryAgentLink} from '@alamo/agent-runtime/shared/everyagent-link
 export function ReportCell({value,label,renderCell}:{value:Parameters<typeof displayValue>[0];label:string;renderCell?:((text:string)=>ReactNode)|undefined}) {
     const text=displayValue(value);
     if(renderCell) return renderCell(text);
-    if(typeof value==='string' && /^(https:\/\/|\/(?!\/))/.test(value)) {
-      try { return <a href={resolveEveryAgentLink(value).href} target="_blank" rel="noopener noreferrer">{label}</a>; }
+    const markdownLink = typeof value === 'string' ? /^\[([^\]\n]+)\]\(([^\s)]+)\)$/.exec(value) : null;
+    const href = markdownLink?.[2] ?? value;
+    if(typeof href==='string' && /^(https:\/\/|\/(?!\/))/.test(href)) {
+      try { return <a href={resolveEveryAgentLink(href).href} target="_blank" rel="noopener noreferrer">{markdownLink?.[1] ?? label}</a>; }
       catch { /* Unregistered destinations remain readable text. */ }
     }
     return text;

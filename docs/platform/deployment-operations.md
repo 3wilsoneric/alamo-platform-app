@@ -1,3 +1,42 @@
+## November 30: Pipeline cohorts and saved workspace links
+
+Owner authorized query-path/follow-up repair, deployment and exactly two real
+questions. Source `bf85451` is deployed as `ally-cohort-bf85451`, image
+`sha256:ebf01868be8e12b72f536c0a82da6ab13e8d5d8814123de25c3d449c57e8ec97`.
+It changes only the source bundle. Pipeline `4b5e5542` adds the native decision
+filter; Ally worker/API `7310fe4` supplies collection SQL and large-report
+promotion. Model, budget, grants and source records remain unchanged.
+
+Independent source revision 2155 reconciles all community counts and oldest
+records: twenty waiting; eleven at least fourteen days; 33 conditional bed-days
+and $10,560 gross. First answer visible in 51.813s; follow-up worker 29.505s,
+exact visible time not captured. Two tests cost $0.787686. The follow-up omitted
+client names; latency and completeness remain open. No additional paid tests.
+
+The saved first answer exposed literal Markdown links in table cells. The
+bounded UI correction uses the existing destination registry and a one-file
+backport, preserving installed runtime behavior. UI-only packaging bases on the
+above exact image; source bundle, all server files and configuration are retained.
+Candidate and rollback receipts are in private Suite
+`.state/ally-cohort-followup-20261130/`.
+
+The UI correction is deployed as `ally-links-6ce4b24`, immutable image
+`sha256:ed11ee9f10fa004c5ab2871884346baf6ea7d948004aa200fac443bf29794b19`.
+Rollback is the source image above. Candidate source `6ce4b24` was built with
+non-Ally browser/shared files restored to the live `c122e34^` baseline; the
+fourteen excluded paths are in private `ui-source-boundary.json`. Unreleased
+incident-priority UI changes were not shipped. Existing CSS is byte-identical.
+The isolated native UI build and TypeScript passed; its 320/390/1440 browser
+regressions passed. Initial isolated test startup lacked its local environment
+and compatible dev API; those were corrected without weakening assertions. The
+scoped gate took 85.436s before packaging. Live HTML and entry JS match the
+candidate, configuration is unchanged and the ready revision is healthy.
+
+The two real questions were completed before this presentation-only correction.
+Chrome then lost its debugger/native window during saved reopening; that final
+visual reread remains unverified. No extra model request was sent. This is not a
+claim that the whole application or every answer is correct.
+
 ## November 29: inline Ally queries and dataset tables
 
 Owner authorized this bounded deployment and one real question. Platform source

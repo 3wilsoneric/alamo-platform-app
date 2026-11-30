@@ -1416,3 +1416,22 @@ Directory rows expose the recorded current decision timestamp, explicit nulls,
 and existing workspace paths. Planned dates remain separate from confirmed
 arrivals; the filter does not imply that an active record is waiting. Current
 source grants and the existing connector identity are unchanged.
+
+
+The cohort source is deployed in revision `ally-cohort-bf85451`. Independent
+source revision 2155 verifies the two authorized real answers' numbers: twenty
+waiting and eleven waiting at least fourteen days (33 conditional bed-days,
+$10,560). Follow-up names remain omitted; this is not a complete-answer pass.
+
+The report-cell correction renders single Markdown workspace links through the
+canonical registry, including relative chart paths. Platform pins
+`vendor/alamo-agent-runtime-0.18.40-workspace-links.tgz`: a bounded backport of
+Ally commit `3759aa6`'s `shared/everyagent-links.mjs` onto the existing 0.18.40
+archive. Every other archive member is byte-identical, so this does not adopt
+unrelated newer runtime changes. The dependency integrity hash pins the result.
+Unknown origins, duplicate/extra query parameters, executable destinations,
+credentials and unregistered routes remain rejected. Desktop and phone fixtures
+cover the saved real answer's cell format, legacy links and unsafe Markdown.
+See the [deployment receipt](deployment-operations.md#november-30-pipeline-cohorts-and-saved-workspace-links).
+
+The link UI is deployed as `ally-links-6ce4b24`; CSS and unrelated browser modules retain the live baseline. Exact build/configuration verification and focused browser fixtures pass. Final live saved reopening was interrupted by Chrome disconnection; see the deployment receipt for that explicit limit.

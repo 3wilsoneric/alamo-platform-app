@@ -205,6 +205,8 @@ function projectFiles() {
 }
 
 function ownershipClass(file) {
+  // Reviewed one-file backport; provenance is in the Ally source build spec.
+  if (file === 'vendor/alamo-agent-runtime-0.18.40-workspace-links.tgz') return "pinned agent engine distribution";
   if (/^vendor\/alamo-agent-(?:runtime|workflow-knowledge)-\d+\.\d+\.\d+\.tgz$/.test(file)) return "pinned agent engine distribution";
   if (rootFiles.has(file)) return "app shell and tooling";
   if (approvedDeploymentOverlayFiles.has(file)) return "app shell and tooling";
