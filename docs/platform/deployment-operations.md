@@ -6894,3 +6894,15 @@ Carelog owns the scoped Fleet authorization and shared UI (`docs/handoff/fleet-d
 - Platform: `alamo-platform-prod-web--fleet-director-1205-b5b0272`; image `pipelineprodacra6qdvl6ebenac.azurecr.io/alamo-platform@sha256:1bef26a9a33ac6329932224fed5ec0ae637677e2af4f00fe26713ad11e376b40`. Healthy, 100% traffic; existing runtime configuration preserved.
 
 Source: Carelog `b5b0272`, Platform `0e7b315`. Exact live director entry, standalone Fleet assets and callback were compared with the reviewed candidate, including gzip and Brotli. Anonymous API guards and API health passed. The public Carelog presentation is unchanged. Windows installer remains 0.1.32.0; no Windows build, new Entra role assignment, staff grant, database migration or clinical record change was performed. A real director account was not used for the live check; authenticated scope and navigation were verified with signed synthetic identities and intercepted browser fixtures.
+
+
+### December 5: Fleet four-screen director desk
+
+Owner-approved Carelog source `9d0fd1aea166ca9e46d3c6f69265bdcd841409e0` is deployed to standalone `/fleet?workspace=executive` and `/poc/app/`. The director view has four fixed screen positions, an enlarged view retaining those monitors, persistent staff conversations/drafts, and compact explicit remote control. The general IT overview keeps its community stacks. Existing community-scoped director remote permissions from the preceding release are retained.
+
+- Carelog: `careconnector-prod-web--fleet-desk-1205-9d0fd1a`; `careconnectorprodsina6pve.azurecr.io/careconnector-api@sha256:22a50821b09abecc94f20170de8b8947602329b75a9fdf124d235970827e6b30`. Healthy, 100% traffic. Rollback image: `careconnectorprodsina6pve.azurecr.io/careconnector-api@sha256:657cf55ce030b98e77a710bb5a08480262f9e025d2997c8e7d15f0eab91d290d`.
+- Platform: `alamo-platform-prod-web--fleet-desk-1205-9d0fd1a`; `pipelineprodacra6qdvl6ebenac.azurecr.io/alamo-platform@sha256:e39a8c95302f6e58b1bca7f429da65e601039e72cafca552af6a6daf0dd86666`. Healthy, 100% traffic. Rollback image: `pipelineprodacra6qdvl6ebenac.azurecr.io/alamo-platform@sha256:80509b91f2444cd8a6836ce84a83fc9f274edad5b4cea92d6533c015b8ddb7e8`.
+
+This is a static-only overlay on the exact serving images. All baseline static files plus replacements were byte-verified; server bytes, base runtime layers and configuration are unchanged. New entries include correct gzip/Brotli variants. Candidate routes and public Fleet/Carelog assets passed; API health and anonymous guards passed. The executive shell and public presentation are unchanged. Final-source synthetic director, support, triage and 40-tablet lifecycle checks pass. No real director session or physical Fusion5 acceptance is claimed.
+
+Windows remains 0.1.32.0; no installer build, database migration, identity grant or clinical write. Rollback only to the recorded image after checking no newer release has superseded it. Detailed Carelog receipt: `docs/handoff/fleet-desk-release-2026-12-05.md`; private evidence is in that worktree's ignored `artifacts/fleet-desk-release-20261205/`.
