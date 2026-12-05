@@ -170,6 +170,7 @@
     "check:medroom-dashboard": "node scripts/check-medroom-dashboard.mjs",
     "licensing:publish": "node scripts/publish-licensing.mjs",
     "licensing:prepare-release": "node scripts/prepare-licensing-release.mjs",
+    "fleet-director:prepare-release": "node scripts/prepare-fleet-director-release.mjs",
     "executive-director:prepare-release": "node scripts/prepare-executive-director-release.mjs",
     "licensing:cloud-job": "node scripts/licensing/run-cloud-job.mjs",
     "check:licensing-job": "node scripts/check-licensing-job.mjs && PYTHONDONTWRITEBYTECODE=1 python3 scripts/licensing/check_collect.py",

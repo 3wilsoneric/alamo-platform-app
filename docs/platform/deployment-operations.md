@@ -6879,3 +6879,11 @@ Private evidence and reader-preserving recovery instructions:
 immutable `95dcd4fab2635d7b6de70fa0c6d9791f257871240a4b69f080f2f2f362f9ea97` image.
 After new-format writes, retain the new API readers while stopping/recovering the
 worker; do not blindly restore the old engine over forward-written reports.
+
+### December 5: community director Fleet entry
+
+Source adds Fleet beside Community and Licensing in the Executive Director header. The standalone destination is `/fleet?workspace=executive`; its verified Carelog identity scopes readiness and help to the director's assigned communities. Return goes to `/executive/dashboard`. Existing Licensing dirty-form protection also covers this anchor.
+
+Carelog owns the scoped Fleet authorization and shared UI (`docs/handoff/fleet-director-scope-2026-12-05.md` in that repository). Exact Platform director roles confer operations monitoring and staff-help triage only; they do not confer clinical, credential, enrollment or remote-control permissions. The Platform server and its other APIs remain unchanged.
+
+`npm run fleet-director:prepare-release` stages a guarded overlay on the pinned serving image. It changes only the Executive Director navigation node and updates the three existing HTML entry references, preserving all other current browser code, CSS, assets and server files. Release verification/deployment receipts follow after candidate checks.

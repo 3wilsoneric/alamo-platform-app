@@ -19,6 +19,7 @@ export function ExecutiveDirectorHeader() {
           <div className="executive-director-header__sections">
             <ExecutiveNavLink to="/executive/dashboard" label="Community" />
             <ExecutiveNavLink to="/executive/licensing" label="Licensing" />
+            <a href="/fleet?workspace=executive" className="executive-director-header__link">Fleet</a>
             {import.meta.env.VITE_WORKFORCE_DEMO === "true" && canViewDemo ? <ExecutiveNavLink to="/personnel" label="Personnel demo" /> : null}
           </div>
         </div>
