@@ -6887,3 +6887,10 @@ Source adds Fleet beside Community and Licensing in the Executive Director heade
 Carelog owns the scoped Fleet authorization and shared UI (`docs/handoff/fleet-director-scope-2026-12-05.md` in that repository). Exact Platform director roles confer operations monitoring and staff-help triage only; they do not confer clinical, credential, enrollment or remote-control permissions. The Platform server and its other APIs remain unchanged.
 
 `npm run fleet-director:prepare-release` stages a guarded overlay on the pinned serving image. It changes only the Executive Director navigation node and updates the three existing HTML entry references, preserving all other current browser code, CSS, assets and server files. Release verification/deployment receipts follow after candidate checks.
+
+#### Director Fleet release verified
+
+- Api: `careconnector-prod-web--fleet-director-1205-b5b0272`; image `careconnectorprodsina6pve.azurecr.io/careconnector-api@sha256:df187e7ff4020f2a4c92e6c7f8b0cf0331eeaf603c1bd0d281ff98d67339dcf9`. Healthy, 100% traffic; existing runtime configuration preserved.
+- Platform: `alamo-platform-prod-web--fleet-director-1205-b5b0272`; image `pipelineprodacra6qdvl6ebenac.azurecr.io/alamo-platform@sha256:1bef26a9a33ac6329932224fed5ec0ae637677e2af4f00fe26713ad11e376b40`. Healthy, 100% traffic; existing runtime configuration preserved.
+
+Source: Carelog `b5b0272`, Platform `0e7b315`. Exact live director entry, standalone Fleet assets and callback were compared with the reviewed candidate, including gzip and Brotli. Anonymous API guards and API health passed. The public Carelog presentation is unchanged. Windows installer remains 0.1.32.0; no Windows build, new Entra role assignment, staff grant, database migration or clinical record change was performed. A real director account was not used for the live check; authenticated scope and navigation were verified with signed synthetic identities and intercepted browser fixtures.
