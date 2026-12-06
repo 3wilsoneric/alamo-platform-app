@@ -6966,6 +6966,13 @@ engine configuration is changed by this candidate.
 
 Verified UI candidate: `platform-director-ally:20261205`, built from
 `sha256:6b7fb10f31277f6844aeea39f2707ebe31ead7f016ab101681fa5e66c39344f5`.
+Source commit: `6f4985c`. The final tested image is published to ACR as
+`pipelineprodacra6qdvl6ebenac.azurecr.io/alamo-platform@sha256:9c64192b09b4ec46a943c0778cff5b2ea4ca10263fb034b52c0c7d395f274278`.
+Its entry is `index-director-ally-8e3a730eb880.js`; the final candidate browser
+flow, direct time-axis regression and full image/configuration comparison pass.
+The owner asked to wrap up and leave further testing for later. Production
+cutover remains pending the separately requested dependency exception; publishing
+the container image to ACR does not deploy it.
 Its 15 changed files are the main entry, director CSS and three entry HTML pages,
 including compressed variants. All 1,413 unrelated top-level module nodes and
 all server/dependency files match the base. The director helper and shared data
