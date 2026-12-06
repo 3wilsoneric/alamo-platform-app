@@ -123,6 +123,9 @@ function sortedSubmissions(state) {
 
 async function installFixtures(context, state) {
   await context.route("**/api/**", async (route) => {
+    if (new URL(route.request().url()).pathname === "/api/platform/presentation/access") {
+      return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({allowed:false})});
+    }
     if (!["GET", "HEAD", "OPTIONS"].includes(route.request().method())) {
       state.unexpectedRequests.push(`${route.request().method()} ${route.request().url()}`);
       await route.abort("blockedbyclient");
@@ -454,13 +457,21 @@ async function checkBatchFacilityReset(context, page) {
     const resources = performance.getEntriesByType("resource").map((entry) => entry.name);
     const reactUrl = resources.find((url) => /\/react\.js(?:\?|$)/.test(url));
     const domUrl = resources.find((url) => /\/react-dom_client\.js(?:\?|$)/.test(url));
-    if (!reactUrl || !domUrl) throw new Error("The local React browser runtime was not available for the facility-reset fixture.");
-    const reactModule = await import(reactUrl);
-    const React = reactModule.default ?? reactModule;
-    const domModule = await import(domUrl);
-    const { createRoot } = domModule.default ?? domModule;
-    const hookModuleUrl = new URL("/src/features/executive/components/useLicensingUploadBatch.ts", window.location.origin);
-    const { useLicensingUploadBatch } = await import(hookModuleUrl.href);
+    let React, createRoot, useLicensingUploadBatch;
+    if (reactUrl && domUrl) {
+      const reactModule = await import(reactUrl);
+      React = reactModule.default ?? reactModule;
+      const domModule = await import(domUrl);
+      ({createRoot} = domModule.default ?? domModule);
+      ({useLicensingUploadBatch} = await import(new URL("/src/features/executive/components/useLicensingUploadBatch.ts",window.location.origin).href));
+    } else {
+      if (window.location.hostname !== "127.0.0.1") throw new Error("Native hook probes are loopback fixtures only.");
+      const entry = document.querySelector('script[type="module"][src^="/assets/"]')?.src;
+      if (!entry) throw new Error("Missing native fixture entry.");
+      const native = await import(entry);
+      React = native.__qaReact; createRoot = native.__qaReactDOM?.createRoot; useLicensingUploadBatch = native.__qaLicensingBatch;
+      if (!React || !createRoot || !useLicensingUploadBatch) throw new Error("Native fixture bindings are unavailable.");
+    }
     const host = document.createElement("div");
     host.hidden = true;
     document.body.append(host);
@@ -856,6 +867,13 @@ await withBrowserQa(async (browser) => {
     await chooseDiscardResponse(page, () => page.getByRole("link", { name: linkName, exact: true }).click(), false);
     assert.equal(new URL(page.url()).pathname, "/executive/licensing");
     assert.equal(await telephone.inputValue(), "510-555-0111", "Canceling header navigation must preserve the local draft.");
+  }
+  for (const path of ["/executive/dashboard?detail=census", "/fleet?workspace=executive"]) {
+    await chooseDiscardResponse(page, async () => {
+      const allowed = await page.evaluate(path => window.dispatchEvent(new CustomEvent("platform:director-navigation", {cancelable:true,detail:{path}})), path);
+      assert.equal(allowed, false, "Ally must honor the Licensing draft guard.");
+    }, false);
+    assert.equal(await telephone.inputValue(), "510-555-0111");
   }
   await tabs.getByRole("tab", { name: "Reports", exact: true }).click();
   await verifyView(page, "Reports");

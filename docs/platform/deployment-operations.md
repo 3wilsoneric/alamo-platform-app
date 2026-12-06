@@ -6906,3 +6906,35 @@ Owner-approved Carelog source `9d0fd1aea166ca9e46d3c6f69265bdcd841409e0` is depl
 This is a static-only overlay on the exact serving images. All baseline static files plus replacements were byte-verified; server bytes, base runtime layers and configuration are unchanged. New entries include correct gzip/Brotli variants. Candidate routes and public Fleet/Carelog assets passed; API health and anonymous guards passed. The executive shell and public presentation are unchanged. Final-source synthetic director, support, triage and 40-tablet lifecycle checks pass. No real director session or physical Fusion5 acceptance is claimed.
 
 Windows remains 0.1.32.0; no installer build, database migration, identity grant or clinical write. Rollback only to the recorded image after checking no newer release has superseded it. Detailed Carelog receipt: `docs/handoff/fleet-desk-release-2026-12-05.md`; private evidence is in that worktree's ignored `artifacts/fleet-desk-release-20261205/`.
+
+### December 5: director dashboard and community Ally candidate
+
+The owner requested deployment of the reviewed director dashboard and initial
+source-backed Ally quick views. The release compiles the canonical director
+components into the existing native entry and replaces their owned CSS rules.
+The existing React root, authentication, authorized API readers, Fleet files,
+other application components and runtime are retained. Ally navigation now
+honors Licensing's unsaved-edit and in-flight-operation guards.
+
+Base and rollback: `pipelineprodacra6qdvl6ebenac.azurecr.io/alamo-platform@sha256:e39a8c95302f6e58b1bca7f429da65e601039e72cafca552af6a6daf0dd86666`.
+Candidate platform manifest: `sha256:8203a49f8e723250302e705a2234aaae1258bbdbfa2bdeacfe28309642f9e7f4`.
+The overlay contains 18 browser files including gzip/Brotli variants. Preparation
+checks the serving image, public HTML/entry, exact function boundaries and source
+hashes; it refuses a concurrent production cutover. Verification checks unchanged
+native nodes, image layers, runtime configuration and every `/app` file against
+the base plus the allowlisted replacements.
+
+Source typecheck/build, documentation and director access/workflow checks pass.
+The packaged dashboard, Licensing and Ally browser suites pass with invented
+data, including the native batch facility-reset hook, draft navigation guard,
+community scope, missing data, access failure and compact layouts. Loopback
+fixture sign-in and private hook exports are applied in memory only and are not
+present in the candidate. Evidence: `generated/director-dashboard-release-20261205/`.
+
+**Not promoted.** `check:dependencies` reports inherited high/critical advisories
+for cross-spawn, React Router, tar, ws and transitive agent packages. No dependency
+files are changed, but the ship checklist still requires fixing the failures or
+an explicit exception for this isolated deployment. The earlier Fleet-specific
+exception does not silently authorize this dashboard release. No production
+revision, installer, membership, source grant, model call or clinical write has
+changed. A real director account's end-to-end acceptance remains separate.

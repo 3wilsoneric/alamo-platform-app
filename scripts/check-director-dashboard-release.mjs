@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import {readFile,writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+import path from 'node:path';
+import ts from 'typescript';
+const root=path.resolve('generated/director-dashboard-release-20261205');
+const receipt=JSON.parse(await readFile(path.join(root,'receipt.json')));
+const image=process.env.DIRECTOR_DASHBOARD_CANDIDATE;
+assert(image,'Set DIRECTOR_DASHBOARD_CANDIDATE to the local/pushed immutable candidate.');
+const sha=b=>createHash('sha256').update(b).digest('hex');
+for(const [file,hash] of Object.entries(receipt.sourceHashes))assert.equal(sha(await readFile(file)),hash,`Source changed: ${file}`);
+const before=await readFile(path.join(root,'baseline/assets',receipt.oldName),'utf8'),after=await readFile(path.join(root,'overlay/dist/assets',receipt.newName),'utf8');
+const parse=s=>ts.createSourceFile('entry.js',s,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
+const oldTree=parse(before),newTree=parse(after),changed=new Set(['Oc','DE','QT','au','qT']);
+const keep=(t,isNew)=>t.statements.filter(n=>!(ts.isFunctionDeclaration(n)&&changed.has(n.name?.text))&&!(isNew&&n.getText(t).startsWith('const DirectorDashboardRelease='))).map(n=>n.getText(t));
+assert.deepEqual(keep(newTree,true),keep(oldTree,false),'Unrelated native module nodes changed.');
+assert(after.includes('Ri=[`localhost`,`127.0.0.1`,`::1`].includes(window.location.hostname)&&!1'),'No test sign-in bypass may ship.');
+const exec=promisify(execFile),run=async(args)=>(await exec('docker',args,{maxBuffer:32*1024*1024})).stdout;
+const [baseMeta,candidateMeta]=await Promise.all([receipt.base,image].map(async value=>JSON.parse(await run(['image','inspect',value]))[0]));
+for(const name of ['Env','Cmd','Entrypoint','User','WorkingDir','ExposedPorts','Volumes','Healthcheck','StopSignal'])assert.deepEqual(candidateMeta.Config[name],baseMeta.Config[name],`Runtime ${name} changed.`);
+assert.deepEqual(candidateMeta.RootFS.Layers.slice(0,-1),baseMeta.RootFS.Layers,'Candidate must add exactly one static copy layer.');
+const inventory=`const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),files={};function walk(d){for(const name of fs.readdirSync(d)){const p=path.join(d,name),s=fs.lstatSync(p);if(s.isDirectory())walk(p);else files[p.slice(5)]=s.isSymbolicLink()?'link:'+fs.readlinkSync(p):crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');}}walk('/app');process.stdout.write(JSON.stringify(files));`;
+const [oldFiles,newFiles]=await Promise.all([receipt.base,image].map(async value=>JSON.parse(await run(['run','--rm','--network','none','--platform','linux/amd64','--entrypoint','node',value,'-e',inventory]))));
+const delta=[];
+for(const file of new Set([...Object.keys(oldFiles),...Object.keys(newFiles)])){
+ const expected=receipt.files[file]??oldFiles[file];assert.equal(newFiles[file],expected,`Unexpected image file: ${file}`);
+ if(newFiles[file]!==oldFiles[file])delta.push(file);
+}
+assert.equal(delta.length,Object.keys(receipt.files).length);
+const result={passed:true,base:receipt.base,candidate:image,baseFiles:Object.keys(oldFiles).length,candidateFiles:Object.keys(newFiles).length,changedFiles:delta,unchangedNativeNodes:keep(oldTree,false).length,runtimeConfigurationUnchanged:true,serverAndDependenciesUnchanged:true};
+await writeFile(path.join(root,'image-verification.json'),JSON.stringify(result,null,2));
+console.log(JSON.stringify(result));

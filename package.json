@@ -218,7 +218,10 @@
     "check:ship:ally:postdeploy": "PRODUCTION_SIGNED_IN_REQUIRED=true PLATFORM_READY_PROFILE=ally-live PLATFORM_READY_STOP_ON_FAILURE=true npm run check:platform-ready",
     "prepare:ally-source-release": "node scripts/prepare-ally-source-release.mjs",
     "check:browser-ally-calendar": "node scripts/check-browser-ally-calendar.mjs",
-    "check:ally-analytics": "node --test scripts/check-ally-analytics.mjs"
+    "check:ally-analytics": "node --test scripts/check-ally-analytics.mjs",
+    "check:browser-director-ally": "node scripts/check-browser-director-ally.mjs",
+    "release:director-dashboard:prepare": "node scripts/prepare-director-dashboard-release.mjs",
+    "check:director-dashboard-release": "node scripts/check-director-dashboard-release.mjs"
   },
   "dependencies": {
     "@alamo/agent-runtime": "file:vendor/alamo-agent-runtime-0.18.40-workspace-links.tgz",

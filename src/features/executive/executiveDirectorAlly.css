@@ -1,0 +1,35 @@
+.director-ally-panel { position:fixed; inset:calc(var(--platform-header-height,64px) + 12px) 16px 16px auto; margin:0; padding:0; width:min(500px,calc(100vw - 32px)); height:calc(100dvh - var(--platform-header-height,64px) - 28px); max-height:none; max-width:none; border:2px solid var(--platform-file-ink,#103032); border-radius:10px; background:white; color:var(--platform-file-ink,#103032); box-shadow:0 16px 60px #10303225; overflow:hidden; z-index:80; }
+.director-ally-panel[open] { display:flex; flex-direction:column; }
+.director-ally-header { display:flex; align-items:center; gap:10px; padding:10px 14px; border-bottom:1px solid var(--ally-rule); flex:none; }
+.director-ally-header strong { font-size:18px; }
+.director-ally-header > span { margin-right:auto; color:var(--ally-muted); font-size:13px; }
+.director-ally-header .ally-panel-mark { width:25px; height:38px; flex:none; }
+.director-ally .director-ally-header button { width:44px; height:44px; padding:0; border:0; }
+.director-ally-views { display:flex; flex:none; border-bottom:1px solid var(--ally-rule); padding:0 12px; }
+.director-ally .director-ally-views button { flex:1; gap:7px; min-height:52px; padding:8px 5px; border:0; border-bottom:3px solid transparent; border-radius:0; font-size:13px; white-space:nowrap; }
+.director-ally .director-ally-views button[aria-pressed=true] { border-bottom-color:#d18440; font-weight:650; }
+.director-ally-body { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; padding:24px; }
+.director-ally-report-heading { margin-bottom:24px; }
+.director-ally-report-heading h2 { font:650 22px/1.3 var(--ap-sans,sans-serif); margin:0 0 6px; }
+.director-ally-report-heading p { font-size:12px; color:var(--ally-muted); margin:0; }
+.director-ally .director-ally-brief-row { display:flex; width:100%; justify-content:space-between; text-align:left; border:0; border-bottom:1px solid var(--ally-rule); border-radius:0; min-height:90px; padding:16px 0; gap:14px; }
+.director-ally-brief-row > span { display:grid; gap:5px; margin-right:auto; min-width:0; }
+.director-ally-brief-row strong { font-size:15px; font-weight:600; }
+.director-ally-brief-row small { font-size:12px; color:var(--ally-muted); }
+.director-ally-brief-row b { font-size:25px; font-weight:600; font-variant-numeric:tabular-nums; }
+.director-ally-brief-row svg { flex:none; color:#617770; }
+.director-ally-measure { display:flex; flex-wrap:wrap; align-items:baseline; gap:7px; margin:0 0 22px; }
+.director-ally-measure strong { font-size:30px; font-weight:600; }
+.director-ally-measure span { flex-basis:100%; color:var(--ally-muted); font-size:12px; }
+.director-ally .director-ally-open { margin-top:24px; width:100%; justify-content:space-between; }
+.director-ally-clients { margin:0; padding:0; list-style:none; }
+.director-ally .director-ally-clients button { width:100%; border:0; border-bottom:1px solid var(--ally-rule); border-radius:0; padding:16px 0; text-align:left; justify-content:space-between; }
+.director-ally-clients button > span { display:grid; gap:5px; }
+.director-ally-clients strong { font-weight:600; }
+.director-ally-clients small { font-size:12px; color:var(--ally-muted); }
+.director-ally-destinations { display:flex; gap:12px; padding:12px 20px; flex:none; border-top:1px solid var(--ally-rule); }
+.director-ally .director-ally-destinations > :is(button,a) { display:flex; align-items:center; flex:1; gap:8px; min-height:44px; padding:8px; border:0; text-decoration:none; border-radius:6px; font-size:14px; }
+.director-ally-destinations > :is(button,a) svg:last-child { margin-left:auto; }
+.director-ally :is(.director-ally-brief-row,.director-ally-clients button,.director-ally-destinations a):hover { background:#f4f8f6; }
+.director-ally-error p { margin:0 0 12px; }
+@media(max-width:700px) { .director-ally-panel { inset:0; width:100vw; height:100dvh; border:0; border-radius:0; } .director-ally-header { padding-top:max(10px,env(safe-area-inset-top)); } .director-ally-body { padding:20px; } .director-ally-views button { flex-direction:column; } .director-ally-destinations { padding-bottom:max(12px,env(safe-area-inset-bottom)); } }

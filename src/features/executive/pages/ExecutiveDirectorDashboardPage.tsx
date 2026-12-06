@@ -1,6 +1,6 @@
 import { useMsal } from "@azure/msal-react";
 import { ArrowRight, Bell, ClipboardList, Pill, UsersRound } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { formatMonthLabel } from "../../../../shared/period-utils.mjs";
 import { isE2EAuthBypassEnabled } from "../../../app/auth/authConfig";
@@ -42,11 +42,15 @@ export default function ExecutiveDirectorDashboardPage() {
   const notificationPopoverRef = useRef<HTMLElement>(null);
   const previousViewRef = useRef(view);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     communityRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
     const previousView = previousViewRef.current;
     previousViewRef.current = view;
-    if (view !== "overview" || previousView === "overview") return;
+    if (view !== "overview") {
+      communityRef.current?.querySelector<HTMLButtonElement>(".executive-material-workspace__back")?.focus({ preventScroll: true });
+      return;
+    }
+    if (previousView === "overview") return;
     const panel = previousView === "mars" ? "medications" : "incidents";
     const frame = globalThis.requestAnimationFrame(() => {
       communityRef.current?.querySelector<HTMLButtonElement>(`[data-executive-panel-header="${panel}"] button`)?.focus();
@@ -144,13 +148,28 @@ export default function ExecutiveDirectorDashboardPage() {
   const clients = impendingAdmissionCards(admissions?.cards ?? []);
   const selectedCard = clients.find((card) => card.referralId === managementId) ?? null;
   const generatedAt = [dashboard?.generatedAt, admissions?.generatedAt].filter((value): value is string => Boolean(value)).sort().at(-1) ?? null;
+  const linkedDetail = searchParams.get("detail");
+  const linkedAdmission = searchParams.get("admission");
+  useEffect(() => {
+    if (!response || response.facility.facilityId !== facilityId) return;
+    const canOpen = linkedDetail === "census" || linkedDetail === "admissions" && response.dashboard.admissions.status === "connected";
+    if (!canOpen) return;
+    if (linkedDetail === "census") setDetailView("census");
+    if (linkedDetail === "admissions" && response.dashboard.admissions.status === "connected") {
+      const selected = impendingAdmissionCards(response.dashboard.admissions.cards).find(card => String(card.referralId) === linkedAdmission);
+      setAdmissionId(selected?.referralId ?? null);
+      setDetailView("admissions");
+    }
+    setSearchParams(current => { const next = new URLSearchParams(current); next.delete("detail"); next.delete("admission"); return next; }, {replace:true});
+  }, [linkedDetail, linkedAdmission, response, facilityId, setSearchParams]);
   const closeDetail = useCallback(() => {
     setDetailView(null);
+    setSearchParams(current => { const next = new URLSearchParams(current); next.delete("detail"); next.delete("admission"); return next; }, {replace:true});
     if (detailView === "admissions") {
       setAdmissionId(null);
       notificationButtonRef.current?.focus();
     }
-  }, [detailView]);
+  }, [detailView, setSearchParams]);
   const closeManagement = useCallback(() => {
     setManagementId(null);
     setDetailView("admissions");
@@ -198,8 +217,8 @@ export default function ExecutiveDirectorDashboardPage() {
     <section ref={communityRef} data-executive-community-dashboard="true" className="executive-director-community">
       <div className="executive-community-chrome">
       <header className="executive-director-community__masthead">
-        <div><h1>{facility?.shortName ?? "Community"}</h1>{facility?.state ? <span>{facility.state}</span> : null}</div>
-        <p>{dashboard?.reportingMonth ? formatMonthLabel(dashboard.reportingMonth, { month: "long" }) : "Latest period"}{generatedAt ? ` · Updated ${formatExecutiveDate(generatedAt, true)}` : ""}</p>
+        <div><h1>{facility?.shortName ?? "Community"}</h1></div>
+        <p className="executive-community-period"><span>{dashboard?.reportingMonth ? formatMonthLabel(dashboard.reportingMonth, { month: "long" }) : "Latest period"}</span>{generatedAt ? <time dateTime={generatedAt}>Updated {formatExecutiveDate(generatedAt, true)}</time> : null}</p>
       </header>
       <div className="executive-community-toolbar">
         <div className="executive-client-notifications" ref={notificationRef}>
@@ -245,28 +264,28 @@ function CommunityOverview({ facilityId, dashboard, onOpenDetail, onOpenIncident
   const medicationMonths = (dashboard.medicationHistory ?? []).filter((item) => item.given != null).slice(-6);
 
   return <div data-daily-operating-summary="true" className="executive-dashboard-index">
-    <DomainPanel kind="census" title="12-month census" icon={<UsersRound />} action="History" onOpen={() => onOpenDetail("census")}>
+    <DomainPanel kind="census" title="Census" icon={<UsersRound />} action="History" onOpen={() => onOpenDetail("census")}>
       <div className="executive-census-overview">
         <div className="executive-census-figure"><strong>{formatExecutiveNumber(census?.census)}</strong><span>residents</span><small>{formatExecutiveNumber(occupancy, "%")} occupied{limit ? ` · ${limit} operating limit` : ""}</small></div>
         <div className="executive-census-change"><span>{census ? formatMonthLabel(census.month, { month: "short" }) : "No period"}</span>{delta != null ? <strong>{delta > 0 ? "+" : ""}{delta} <small>vs {formatMonthLabel(priorCensus!.month, { month: "short" })}</small></strong> : null}</div>
       </div>
-      <ExecutiveTrendChart points={dashboard.census.slice(-12).map((item) => ({ id: item.month, label: formatMonthLabel(item.month, { month: "short" }), value: item.census }))} accent="#174f81" height={180} compact ariaLabel="Community census history" />
+      <ExecutiveTrendChart points={dashboard.census.slice(-12).map((item) => ({ id: item.month, label: formatMonthLabel(item.month, { month: "short" }), value: item.census }))} accent="#0a7075" height={180} compact ariaLabel="Community census history" />
     </DomainPanel>
     <DomainPanel kind="incidents" title="Incident activity" icon={<ClipboardList />} action="View incidents" onOpen={() => onOpenDetail("incidents")}>
       {incidentMonths.length ? <div className="executive-incident-months" aria-label="Recent monthly incident counts">
         {incidentMonths.map((item, index) => <div key={item.month} className={index === incidentMonths.length - 1 ? "is-current" : undefined}>
           <span>{formatMonthLabel(item.month, { month: "short" })}</span>
           <strong>{formatExecutiveNumber(item.count)}</strong>
-          <small>{index === incidentMonths.length - 1 ? "Latest available" : "Recorded incidents"}</small>
+          {index === incidentMonths.length - 1 ? <small>latest</small> : null}
         </div>)}
       </div> : <CompactEmpty>Incident totals are unavailable.</CompactEmpty>}
-      <div className="executive-incident-client-section"><h3>Clients with incident records</h3><ExecutiveIncidentClients facilityId={facilityId} compact onSelect={onOpenIncidentClient} /></div>
+      <div className="executive-incident-client-section"><h3>Client records</h3><ExecutiveIncidentClients facilityId={facilityId} compact onSelect={onOpenIncidentClient} /></div>
     </DomainPanel>
-    <DomainPanel kind="medications" title="Medication administration" icon={<Pill />} action="View MARs" onOpen={() => onOpenDetail("medications")}>
+    <DomainPanel kind="medications" title="Medication" icon={<Pill />} action="View MARs" onOpen={() => onOpenDetail("medications")}>
       {medication ? <>
         <div className="executive-medication-overview"><div><strong>{formatExecutiveNumber(medication.given)}</strong><span>administrations given</span></div><span>{formatMonthLabel(medication.month, { month: "long" })}</span></div>
-        {medicationMonths.length > 1 ? <ExecutiveTrendChart points={medicationMonths.map((item) => ({ id: item.month, label: formatMonthLabel(item.month, { month: "short" }), value: item.given! }))} accent="#68214e" height={150} compact ariaLabel="Medication administrations given by month" unit="given" /> : null}
-        <p className="executive-period-note">Recorded as given in {formatMonthLabel(medication.month, { month: "long" })}. Open MARs for monthly detail.</p>
+        {medicationMonths.length > 1 ? <ExecutiveTrendChart points={medicationMonths.map((item) => ({ id: item.month, label: formatMonthLabel(item.month, { month: "short" }), value: item.given! }))} accent="#68214e" height={180} compact ariaLabel="Medication administrations given by month" unit="given" /> : null}
+
       </> : <CompactEmpty>Medication totals unavailable.</CompactEmpty>}
     </DomainPanel>
   </div>;

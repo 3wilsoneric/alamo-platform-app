@@ -156,6 +156,13 @@ export default function ExecutiveDirectorPage() {
 
   useEffect(() => {
     if (!reviewDirty && !workspaceBusy) return;
+    const protectAllyNavigation = (event: Event) => {
+      const path = (event as CustomEvent<{path: string}>).detail?.path;
+      if (!path || new URL(path, window.location.href).pathname === window.location.pathname) return;
+      if (!operationRef.current && !workspaceBusy && (!reviewDirty || window.confirm("Discard unsaved changes to this report?"))) return;
+      event.preventDefault();
+      if (operationRef.current || workspaceBusy) setReviewError(PENDING_NAVIGATION_MESSAGE);
+    };
     // These links use BrowserRouter, so a same-tab route change does not fire beforeunload.
     const protectHeaderNavigation = (event: MouseEvent) => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.defaultPrevented) return;
@@ -169,7 +176,11 @@ export default function ExecutiveDirectorPage() {
       if (operationRef.current || workspaceBusy) setReviewError(PENDING_NAVIGATION_MESSAGE);
     };
     document.addEventListener("click", protectHeaderNavigation, true);
-    return () => document.removeEventListener("click", protectHeaderNavigation, true);
+    window.addEventListener("platform:director-navigation", protectAllyNavigation);
+    return () => {
+      document.removeEventListener("click", protectHeaderNavigation, true);
+      window.removeEventListener("platform:director-navigation", protectAllyNavigation);
+    };
   }, [reviewDirty, workspaceBusy]);
 
   useEffect(() => {

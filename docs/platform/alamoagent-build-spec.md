@@ -1,3 +1,40 @@
+## December 5 — director dashboard and Ally quick views (local)
+
+The owner requested Platform styling for the Executive Director dashboard and the
+start of Ally in that workspace. This is a separate community-scoped audience;
+the existing organization-wide executive participant policy is not extended.
+
+Implemented source: an Ally bookmark in the director header opens a modeless
+quick-view panel (modal on narrow layouts). Brief, census, incident totals and
+impending admissions read the existing authorized director dashboard endpoint.
+Every row retains its actual reporting period/source time; missing values stay
+unknown. The panel opens the existing census, incident, MAR, client, Licensing
+and Fleet workspaces. Requests follow the account's director community, not a
+query-string community. Closing/account change aborts reads; failed authorization
+or refresh clears retained report content. No clinical writes, grants, model
+requests, background agents or notifications are introduced.
+
+This is a working navigation/data first slice, not free-form AI conversation or
+an agent-generated report. The UI offers no inactive or simulated chat composer.
+Next: add an authenticated director audience to the independent agent service,
+with source-owned community grants, scoped saved conversations and revocation
+checks, then connect natural-language questions and report generation. Preserve
+the current three executive accounts' broader access as a separate policy.
+
+Local validation passed: typecheck, production build, documentation checks,
+director API/access/workflow checks, the existing dashboard browser suite, and
+the new `check:browser-director-ally` suite. The browser checks use invented
+community records and cover source-scoped reads, detail handoffs, responsive
+layout/touch targets, focus return, missing values and denied-refresh clearing.
+The compact-layout drill-down check also found and fixed a scroll/focus race.
+Evidence and screenshots: `generated/director-dashboard-20261205/` and
+`generated/browser-executive-director-dashboard/`. The owner subsequently requested
+deployment. The exact-image candidate and its dashboard, Licensing and Ally
+browser checks pass; deployment is pending the inherited dependency-audit exception
+recorded in [operations](deployment-operations.md#december-5-director-dashboard-and-community-ally-candidate).
+No membership change is included. This does not establish a real director
+account's end-to-end agent-service access.
+
 ## Dataset-backed measure tables — November 29 deployed
 
 The measures adapter now presents only requested metrics and meaningful dimensions

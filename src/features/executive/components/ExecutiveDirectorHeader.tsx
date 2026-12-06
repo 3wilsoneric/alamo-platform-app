@@ -2,6 +2,8 @@ import { Link, NavLink } from "react-router-dom";
 import { PlatformUserIdentity } from "../../../shared/auth/PlatformUserIdentity";
 import { PlatformWordmark } from "../../../shared/branding/PlatformWordmark";
 import { usePresentationAccess } from "../../presentation/usePresentationAccess";
+import AllyMark from "../../agent/components/AllyMark";
+import { openAlly } from "../../agent/allyLauncher";
 import "../executiveHeader.css";
 
 export function ExecutiveDirectorHeader() {
@@ -24,6 +26,7 @@ export function ExecutiveDirectorHeader() {
           </div>
         </div>
         <div className="executive-director-header__account-actions">
+          <button type="button" data-director-ally-launcher="true" className="platform-ally-header-button" aria-label="Open community Ally" aria-haspopup="dialog" aria-expanded="false" onClick={openAlly}><AllyMark /><span>Ally</span></button>
           <PlatformUserIdentity nameSide="bottom" className="executive-director-header__identity min-h-11 min-w-11 justify-center" />
         </div>
       </nav>

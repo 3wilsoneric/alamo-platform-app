@@ -35,6 +35,7 @@ import { useEveryAgentAccess } from "../auth/everyAgentAccess";
 import { getApiAuthCachePartition } from "../api/authenticatedFetch";
 import { EveryAgentProvider } from "../../features/agent/EveryAgentContext";
 import EveryAgentCompanion from "../../features/agent/components/EveryAgentCompanion";
+import ExecutiveDirectorAlly from "../../features/executive/components/ExecutiveDirectorAlly";
 import ExecutiveAlly from "../../features/agent/reports/ExecutiveAlly";
 import { useExecutiveReportAccess } from "../../features/agent/reports/reportAccess";
 
@@ -317,7 +318,7 @@ export default function ProtectedAppShell() {
       {!online || staleDataAt ? (
         <ConnectionStatusBanner online={online} staleDataAt={staleDataAt} />
       ) : null}
-      <main className={`${isWorkflowExperience ? "min-h-screen" : "min-h-[calc(100dvh-var(--platform-header-height))]"} min-w-0 ${isExecutiveDirectorExperience ? "bg-[#f4f6f5]" : "bg-white"}`}>
+      <main className={`${isWorkflowExperience ? "min-h-screen" : "min-h-[calc(100dvh-var(--platform-header-height))]"} min-w-0 bg-white`}>
         <div
           className={
             isExecutiveDirectorExperience || isWorkflowExperience
@@ -338,6 +339,7 @@ export default function ProtectedAppShell() {
       </main>
     </div>
   );
+  if (isExecutiveDirectorExperience || (isDeployedWorkforceDemo && executiveDirectorAccess.restrictedToExecutive)) return <>{shell}<ExecutiveDirectorAlly key={accountKey}/></>;
   const showEveryAgent = hasEveryAgentAccess && !admissionsAccess.restrictedToAdmissions && !executiveDirectorAccess.restrictedToExecutive && !isExecutiveDirectorExperience && !isWorkflowExperience;
   if (hasExecutiveReportAccess && !admissionsAccess.restrictedToAdmissions && !executiveDirectorAccess.restrictedToExecutive) {
     const withAlly = <>{shell}<ExecutiveAlly key={getApiAuthCachePartition()}/></>;
