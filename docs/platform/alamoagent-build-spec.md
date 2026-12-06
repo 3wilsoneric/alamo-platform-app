@@ -1,4 +1,4 @@
-## December 5 — director dashboard and Ally quick views (local)
+## December 5 — director dashboard and Ally quick views (deployed)
 
 The owner requested Platform styling for the Executive Director dashboard and the
 start of Ally in that workspace. This is a separate community-scoped audience;
@@ -29,11 +29,13 @@ layout/touch targets, focus return, missing values and denied-refresh clearing.
 The compact-layout drill-down check also found and fixed a scroll/focus race.
 Evidence and screenshots: `generated/director-dashboard-20261205/` and
 `generated/browser-executive-director-dashboard/`. The owner subsequently requested
-deployment. The exact-image candidate and its dashboard, Licensing and Ally
-browser checks pass; deployment is pending the inherited dependency-audit exception
-recorded in [operations](deployment-operations.md#december-5-director-dashboard-and-community-ally-candidate).
-No membership change is included. This does not establish a real director
-account's end-to-end agent-service access.
+deployment and explicitly approved the inherited dependency-audit exception for
+this isolated UI release. Revision `alamo-platform-prod-web--director-ally-1205-e35cc29`
+is healthy at 100% traffic. Exact live assets, compressed variants, health and
+anonymous authorization guards passed; runtime configuration is unchanged.
+The receipt and rollback are in [operations](deployment-operations.md#december-5-director-dashboard-and-community-ally-candidate).
+No membership change is included. A real director sign-in was not used for the
+postdeployment check; this does not establish end-to-end agent-service access.
 
 ## Dataset-backed measure tables — November 29 deployed
 

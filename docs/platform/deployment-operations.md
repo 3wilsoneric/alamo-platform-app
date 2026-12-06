@@ -6931,10 +6931,28 @@ community scope, missing data, access failure and compact layouts. Loopback
 fixture sign-in and private hook exports are applied in memory only and are not
 present in the candidate. Evidence: `generated/director-dashboard-release-20261205/`.
 
-**Not promoted.** `check:dependencies` reports inherited high/critical advisories
-for cross-spawn, React Router, tar, ws and transitive agent packages. No dependency
-files are changed, but the ship checklist still requires fixing the failures or
-an explicit exception for this isolated deployment. The earlier Fleet-specific
-exception does not silently authorize this dashboard release. No production
-revision, installer, membership, source grant, model call or clinical write has
-changed. A real director account's end-to-end acceptance remains separate.
+**Deployed after explicit owner exception.** The owner answered “yes” to deploying
+this isolated 18-file UI update despite the inherited high/critical advisories
+reported by `check:dependencies` (cross-spawn, React Router, tar, ws and transitive
+agent packages). Those advisories remain open; this exception applies only to
+this reviewed candidate. No dependency files changed.
+
+- Source: `e35cc296073494007b14d245c4cbca6fabdef1aa`.
+- Revision: `alamo-platform-prod-web--director-ally-1205-e35cc29`, healthy and running, 100% traffic.
+- Image: `pipelineprodacra6qdvl6ebenac.azurecr.io/alamo-platform@sha256:6b7fb10f31277f6844aeea39f2707ebe31ead7f016ab101681fa5e66c39344f5`.
+- Registry tag: `director-dashboard-1205-e35cc29`.
+
+All 18 public browser variants match the reviewed artifact, including identity,
+gzip and Brotli. `/`, `/executive/dashboard`, `/executive/licensing` and `/healthz`
+return 200. Anonymous director dashboard requests for communities 337 and 344,
+Licensing submissions and the protected Platform health API return 401. The
+current image, ready revision and runtime configuration fingerprint match the
+approved intent; only the image and revision suffix changed.
+
+Evidence: `approval.json`, `image-verification.json`, `registry-candidate.json`,
+`live-verification.json` and `promotion-ready.json` under the generated directory
+above. The source and native packaged browser checks use invented records; no
+real director sign-in was used for postdeployment acceptance. The Windows
+installer remains 0.1.32.0. No installer, membership, source grant, model call or
+clinical write changed. Roll back only to the pinned base above after checking
+that no newer release has superseded this revision.

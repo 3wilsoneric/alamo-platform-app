@@ -12,7 +12,7 @@
   - [executive-director-access.mjs](../../shared/executive-director-access.mjs)
   - [executive-director-api.mjs](../../server/executive-director-api.mjs)
 
-## December 5 visual and Ally pass — local
+## December 5 visual and Ally pass — deployed
 
 The dashboard now follows Platform's compact header, shared sans typography,
 white data panels, ink boundaries and quiet disclosure controls. Census and
@@ -24,17 +24,19 @@ The director's Ally header entry opens source-backed quick views and navigation.
 It reads only the existing community-authorized dashboard endpoint and opens
 existing detail workspaces; it does not enable the organization-wide agent for
 directors. Free-form agent conversation remains the next integration step, as
-tracked in [the living agent spec](alamoagent-build-spec.md#december-5--director-dashboard-and-ally-quick-views-local).
+tracked in [the living agent spec](alamoagent-build-spec.md#december-5--director-dashboard-and-ally-quick-views-deployed).
 
 Validated locally with typecheck/build, documentation checks, the director
 access/workflow check and both dashboard/Ally browser suites. The browser data
 is invented. Drill-down navigation now moves focus and scroll before paint so
-compact layouts open at the workspace header. This pass is not deployed.
+compact layouts open at the workspace header. This pass is deployed as
+`alamo-platform-prod-web--director-ally-1205-e35cc29`, healthy at 100% traffic.
 The prepared release also protects unsaved Licensing work when navigation starts
 from Ally; cancel retains the draft and panel. The exact serving-module candidate
 passes dashboard, Licensing (including native batch facility reset), and Ally
-browser suites. See the [candidate receipt](deployment-operations.md#december-5-director-dashboard-and-community-ally-candidate)
-for the dependency-audit block before promotion.
+browser suites. Live asset bytes, gzip/Brotli variants, health and anonymous API
+denial passed. See the [release receipt](deployment-operations.md#december-5-director-dashboard-and-community-ally-candidate)
+for the owner's scoped dependency exception and verification limits.
 
 ## Product decision
 
