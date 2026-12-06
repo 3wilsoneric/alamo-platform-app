@@ -19,7 +19,13 @@ export async function startDirectorReleasePreview(root, port=0) {
     const source=bytes.toString(),guard='Ri=[`localhost`,`127.0.0.1`,`::1`].includes(window.location.hostname)&&!1';
     assert.equal(source.split(guard).length,2);
     assert.equal(source.split('export{tu as t};').length,2);
-    bytes=Buffer.from(source.replace(guard,guard.slice(0,-1)+'0').replace('export{tu as t};','export{tu as t,G as __qaReact,ut as __qaReactDOM,RT as __qaLicensingBatch};'));
+    let fixture=source.replace(guard,guard.slice(0,-1)+'0').replace('export{tu as t};','export{tu as t,G as __qaReact,ut as __qaReactDOM,RT as __qaLicensingBatch};');
+    if(source.includes('const DirectorAllyRelease=')){
+      const local='rc=nc(window.location.hostname)&&!1';
+      if(fixture.split(local).length!==2||fixture.split('function ic(e){let t=$s,').length!==2)throw Error('Agent fixture boundary changed');
+      fixture=fixture.replace(local,'rc=nc(window.location.hostname)&&!0').replace('function ic(e){let t=$s,','function ic(e){let t=window.location.origin,');
+    }
+    bytes=Buffer.from(fixture);
    }
    res.writeHead(200,{'content-type':types[path.extname(name)]??'application/octet-stream','cache-control':'no-store'});res.end(bytes);
   }catch(error){res.writeHead(404);res.end('Fixture resource unavailable');console.error(error.message);}

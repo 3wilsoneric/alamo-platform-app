@@ -10,12 +10,20 @@ export type ReportMeasures = Record<string, string>;
 function DataView({dataset, component, measure, dateKey, labelKey, sort, onMeasureChange}: {dataset: ReportDataset; component: string; measure: string | undefined; dateKey?:string|null; labelKey?:string|null; sort?: {key:string;direction:'asc'|'desc'} | null; onMeasureChange: ((measure: string) => void) | undefined}) {
   if(component==='calendar')return <ReportCalendar dataset={dataset} dateKey={dateKey ?? null} labelKey={labelKey ?? null}/>;
   const columns = dataset.columns.map(column => ({...column,label:reportColumnLabel(column)}));
-  const label = columns.find(c => c.key===labelKey && c.type==='string') ?? columns.find(c => c.type === 'string');
+  // A trend needs an unambiguous time axis, even when the saved view names a
+  // community label or the source places that column first. Multiple rows for
+  // one date need a grouped view; do not connect unrelated series as one line.
+  const dates = columns.filter(c => c.type === 'string' && dataset.rows.length > 0 &&
+    dataset.rows.every(row => typeof row[c.key] === 'string' && /^\d{4}-\d{2}(?:-\d{2})?$/.test(String(row[c.key])) && Number.isFinite(Date.parse(String(row[c.key])))) &&
+    new Set(dataset.rows.map(row => row[c.key])).size === dataset.rows.length);
+  const label = component === 'trend'
+    ? dates.find(c => c.key === dateKey) ?? dates.find(c => c.key === labelKey) ?? (dates.length === 1 ? dates[0] : undefined)
+    : columns.find(c => c.key===labelKey && c.type==='string') ?? columns.find(c => c.type === 'string');
   const numbers = columns.filter(c => c.type === 'number');
   const metric = numbers.find(c => c.key === measure) ?? numbers[0];
   const chart = component !== 'table' && label && metric && dataset.rows.length > 0 && dataset.rows.length <= (component === 'comparison' ? 20 : 100);
   const sorted = sort && columns.some(column=>column.key===sort.key) ? [...dataset.rows].sort((a,b)=>{const left=a[sort.key],right=b[sort.key];if(left==null)return right==null?0:1;if(right==null)return -1;const order=typeof left==='number'&&typeof right==='number'?left-right:String(left).localeCompare(String(right));return sort.direction==='desc'?-order:order;}) : dataset.rows;
-  const rows = sort ? sorted : component === 'trend' && label ? [...dataset.rows].sort((a,b) => String(a[label.key]).localeCompare(String(b[label.key]))) : dataset.rows;
+  const rows = component === 'trend' && label ? [...dataset.rows].sort((a,b) => String(a[label.key]).localeCompare(String(b[label.key]))) : sorted;
   const values = metric ? rows.map(r => typeof r[metric.key] === 'number' ? Number(r[metric.key]) : null) : [];
   const min = Math.min(0, ...values.filter((v): v is number => v !== null)), max = Math.max(0, ...values.filter((v): v is number => v !== null));
   const range = max - min || 1;
@@ -28,7 +36,7 @@ function DataView({dataset, component, measure, dateKey, labelKey, sort, onMeasu
         <svg viewBox="0 0 440 148" role="img" aria-label={`${metric.label} over time; exact values below`}>
           <line x1="4" y1={136-(0-min)/range*124} x2="436" y2={136-(0-min)/range*124} className="ally-report-axis"/>
           {rows.slice(1).map((_,i) => values[i] !== null && values[i+1] !== null && <line key={i} x1={4+i/Math.max(1,rows.length-1)*432} y1={136-(Number(values[i])-min)/range*124} x2={4+(i+1)/Math.max(1,rows.length-1)*432} y2={136-(Number(values[i+1])-min)/range*124} className="ally-report-trend"/>)}
-          {rows.map((r,i) => values[i] !== null && <circle key={i} cx={4+i/Math.max(1,rows.length-1)*432} cy={136-(Number(values[i])-min)/range*124} r="3" className="ally-report-point"><title>{displayValue(r[label.key])}: {displayValue(values[i])}</title></circle>)}
+          {rows.map((r,i) => values[i] !== null && <circle key={i} cx={4+i/Math.max(1,rows.length-1)*432} cy={136-(Number(values[i])-min)/range*124} r="3" className="ally-report-point"><title>{`${displayValue(r[label.key])}: ${displayValue(values[i])}`}</title></circle>)}
         </svg>
       </div>
       <div className="ally-report-trend-labels"><span>{displayValue(rows[0]?.[label.key])}</span><span>{displayValue(rows.at(-1)?.[label.key])}</span></div>

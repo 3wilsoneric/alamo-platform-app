@@ -18,14 +18,15 @@ import { useAllyTransition } from '../components/useAllyTransition';
 import './executiveAlly.css';
 
 const today = () => new Intl.DateTimeFormat('en-CA', {timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date());
-function initialScope(search: string): ReportScope {
+function initialScope(search: string, communityId?: string): ReportScope {
   const params = new URLSearchParams(search), community = params.get('community') ?? params.get('facilityId');
   const through = today();
-  return {communityIds: ALAMO_FACILITIES.some(f => f.facilityId === community) ? [community!] : [], from: `${through.slice(0,4)}-01-01`, through};
+  return {communityIds: communityId ? [communityId] : ALAMO_FACILITIES.some(f => f.facilityId === community) ? [community!] : [], from: `${through.slice(0,4)}-01-01`, through};
 }
-export default function ExecutiveAlly() {
+export default function ExecutiveAlly({directorCommunityId}: {directorCommunityId?: string} = {}) {
   const {instance} = useMsal();
-  const canUseGuidance = useEveryAgentAccess();
+  const guidanceAccess = useEveryAgentAccess();
+  const canUseGuidance = !directorCommunityId && guidanceAccess;
   const location = useLocation();
   const transport = useMemo(() => createAgentTransport(instance), [instance]);
   const client = useMemo(() => createReportClient(transport), [transport]);
@@ -43,7 +44,7 @@ export default function ExecutiveAlly() {
   const reportKey = (value: ExecutiveReport) => `${value.ownerId}/${value.id}/${value.selectedVersion}`;
   const measuresFor = (value: ExecutiveReport) => chartSelection[reportKey(value)] ?? {};
   const changeMeasure = (value: ExecutiveReport, section: string, measure: string) => setChartSelection(current => ({...current, [reportKey(value)]: {...current[reportKey(value)], [section]: measure}}));
-  const [scope, setScope] = useState(() => initialScope(location.search));
+  const [scope, setScope] = useState(() => initialScope(location.search, directorCommunityId));
   const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
   const [accessUncertain, setAccessUncertain] = useState(false);
   const [share, setShare] = useState(false), [retryList, setRetryList] = useState(0);
@@ -129,6 +130,7 @@ export default function ExecutiveAlly() {
     client.list(controller.signal).then(v => { if (!controller.signal.aborted) setReports(v.reports); }).catch(e => { if (!controller.signal.aborted) { setReports([]); setError(e.message); } });
     return () => controller.abort();
   }, [open, surface, client, retryList]);
+  useEffect(() => { if (open && directorCommunityId && report) setAccessUncertain(true); }, [open]);
   useEffect(() => {
     if (!open || surface !== 'reports' || !report || busy) return;
     const controller = new AbortController(), current = generation.current;
@@ -138,11 +140,14 @@ export default function ExecutiveAlly() {
       polling = true;
       try {
         const next = await client.get(report, report.selectedVersion === report.version ? undefined : report.selectedVersion, controller.signal);
+        if (directorCommunityId && (next.scope.communityIds.length !== 1 || next.scope.communityIds[0] !== directorCommunityId)) throw new Error('This report belongs to a different community.');
         if (!controller.signal.aborted && current === generation.current) { setReport(next); setAccessUncertain(false); setError(null); }
       }
       catch (e) { if (!controller.signal.aborted && current === generation.current) { setReport(null); setDocumentVersion(null); setReports([]); setShare(false); setError(e instanceof Error ? e.message : 'Report access could not be verified.'); } }
       finally { polling = false; }
     };
+    // A director reopening a saved conversation waits for current source access.
+    if (directorCommunityId) void poll();
     // Recheck saved content too, so a revoked share disappears without reload.
     const timer = window.setInterval(() => void poll(), reportRunning(report.status) ? 2500 : 30_000);
     document.addEventListener('visibilitychange', poll);
@@ -154,6 +159,7 @@ export default function ExecutiveAlly() {
     request.current?.abort(); const controller = new AbortController(); request.current = controller; const current = ++generation.current;
     try {
       const result = await operation(controller.signal);
+      if (directorCommunityId && (result.scope.communityIds.length !== 1 || result.scope.communityIds[0] !== directorCommunityId)) throw new Error('This report belongs to a different community.');
       if (!controller.signal.aborted && current === generation.current) { setReport(result); setAccessUncertain(false); setScope(result.scope); setRetryList(v => v+1); retryCommand.current = null; return true; }
     }
     catch (e) { if (!controller.signal.aborted && current === generation.current) { setAccessUncertain(true); setDocumentVersion(null); setError(e instanceof Error ? e.message : 'Try again.'); } }
@@ -185,16 +191,17 @@ export default function ExecutiveAlly() {
   }
   async function submit(e: FormEvent) {
     e.preventDefault(); const text = draft.trim(); if (!text || busy || report && reportRunning(report.status)) return;
-    const key = JSON.stringify([report?.id, text, scope]);
+    const questionScope = directorCommunityId ? {...scope, communityIds:[directorCommunityId]} : scope;
+    const key = JSON.stringify([report?.id, text, questionScope]);
     revealLatest.current = true; setPendingQuestion(text);
     const sent = await perform(async signal => {
-      const next = report ? await client.command(report, 'followup', {objective: text, scope, requestId: commandId(key)}, signal) : await client.create(text, scope, commandId(key), signal);
+      const next = report ? await client.command(report, 'followup', {objective: text, scope:questionScope, requestId: commandId(key)}, signal) : await client.create(text, questionScope, commandId(key), signal);
       return client.get(next, undefined, signal);
     });
     if (sent) setDraft('');
     setPendingQuestion(null);
   }
-  function startNew() { if (busy) return; ++generation.current; historyMenu.current?.removeAttribute('open'); setDocumentVersion(null); setChartSelection({}); setReport(null); setPendingQuestion(null); setError(null); setShare(false); setDraft(''); setScope(initialScope(location.search)); input.current?.focus(); }
+  function startNew() { if (busy) return; ++generation.current; historyMenu.current?.removeAttribute('open'); setDocumentVersion(null); setChartSelection({}); setReport(null); setPendingQuestion(null); setError(null); setShare(false); setDraft(''); setScope(initialScope(location.search, directorCommunityId)); input.current?.focus(); }
   function openBlankReport() { startNew(); setChatId(null); setSurface('reports'); requestAnimationFrame(()=>input.current?.focus()); }
   async function exportReport(value = report) {
     if (!value || busy) return;
@@ -222,7 +229,7 @@ export default function ExecutiveAlly() {
   const reportActions = report && (report.artifact || (editable && !active)) && <details className="ally-report-actions"><summary aria-label="More report actions" title="More report actions"><MoreHorizontal size={21}/></summary><div role="group" aria-label="Report actions">
     {report.artifact && <button type="button" disabled={busy} onClick={e => {e.currentTarget.closest('details')!.open=false; void exportReport();}}><Download size={17}/>Save PDF</button>}
     {editable && !active && <button type="button" disabled={busy} onClick={e => {e.currentTarget.closest('details')!.open=false; void command('refresh',{requestId:commandId(`refresh:${report.id}:${report.version}`)});}}><RefreshCw size={17}/>Refresh report</button>}
-    {editable && !active && report.artifact && <button type="button" aria-expanded={share} onClick={e => {e.currentTarget.closest('details')!.open=false; setShare(!share);}}><Share2 size={17}/>Share report</button>}
+    {!directorCommunityId && editable && !active && report.artifact && <button type="button" aria-expanded={share} onClick={e => {e.currentTarget.closest('details')!.open=false; setShare(!share);}}><Share2 size={17}/>Share report</button>}
   </div></details>;
   const allCommunities = scope.communityIds.length === 0 || ALAMO_FACILITIES.every(f => scope.communityIds.includes(f.facilityId));
   const scopeLabel = allCommunities ? 'All communities' : scope.communityIds.map(id => ALAMO_FACILITIES.find(f => f.facilityId === id)?.shortName ?? id).join(', ');
@@ -231,7 +238,7 @@ export default function ExecutiveAlly() {
     <div className="ally-conversation-column">
       <div ref={body} className="executive-ally-body" onWheel={() => {revealLatest.current=false;}} onPointerDown={() => {revealLatest.current=false;}} onScroll={() => {if(body.current && latestTurn.current) setAwayFromLatest(latestTurn.current.getBoundingClientRect().top > body.current.getBoundingClientRect().bottom - 48);}}>
         {error && <div role="alert" className="ally-report-error"><p>{error}</p><button onClick={() => {if(report) void openReport(report); else {setError(null);setRetryList(v=>v+1);}}}>Refresh reports</button><button onClick={() => void transport.connect().then(()=>setRetryList(v=>v+1)).catch(()=>setError('Sign-in was not completed.'))}>Connect sign-in</button></div>}
-        {!report && !busy && !error && <div className="executive-ally-empty"><h2>Ask Ally</h2></div>}
+        {!report && !busy && !error && <div className="executive-ally-empty"><h2>{directorCommunityId ? scopeLabel : 'Ask Ally'}</h2>{directorCommunityId && <div className="director-ally-questions" aria-label="Suggested questions">{['How has census changed this month?', 'Summarize recent incidents.', 'Build my monthly community report.'].map(question => <button key={question} type="button" onClick={() => {setDraft(question);input.current?.focus();}}>{question}<ArrowUp size={16} aria-hidden="true"/></button>)}</div>}</div>}
         <div className="ally-conversation-thread" aria-label="Conversation">
           {history.loading && <p className="ally-history-status" role="status">Loading earlier answers…</p>}
           {history.unavailable && <p className="ally-history-status" role="status">Some earlier answers are unavailable. <button type="button" onClick={history.retry}>Retry</button></p>}
@@ -247,11 +254,11 @@ export default function ExecutiveAlly() {
           </div>)}
           {pendingQuestion && <div className="ally-thread-turn" ref={latestTurn}><div className="ally-thread-question"><span className="sr-only">You: </span>{pendingQuestion}</div><div className="ally-thread-progress" role="status"><span className="ally-working-dot" aria-hidden="true"/>Sending…</div></div>}
         </div>
-        {share && report && !error && <fieldset className="ally-report-sharing"><legend>Report access</legend>{reportParticipants().filter(p=>p.id!==report.ownerId).map(p => <label key={p.id}><input type="checkbox" checked={report.readers.includes(p.id)} disabled={busy} onChange={e => void command(e.target.checked ? 'share' : 'unshare',{readerId:p.id})}/>{p.name}</label>)}<p>Recipients need their own source access.</p><button onClick={() => {const url=new URL(location.pathname,window.location.origin);url.searchParams.set('allyReport',`${report.ownerId}/${report.id}`);void navigator.clipboard.writeText(url.href).catch(()=>setError('The report link could not be copied.'));}}>Copy link</button></fieldset>}
+        {!directorCommunityId && share && report && !error && <fieldset className="ally-report-sharing"><legend>Report access</legend>{reportParticipants().filter(p=>p.id!==report.ownerId).map(p => <label key={p.id}><input type="checkbox" checked={report.readers.includes(p.id)} disabled={busy} onChange={e => void command(e.target.checked ? 'share' : 'unshare',{readerId:p.id})}/>{p.name}</label>)}<p>Recipients need their own source access.</p><button onClick={() => {const url=new URL(location.pathname,window.location.origin);url.searchParams.set('allyReport',`${report.ownerId}/${report.id}`);void navigator.clipboard.writeText(url.href).catch(()=>setError('The report link could not be copied.'));}}>Copy link</button></fieldset>}
       </div>
       {awayFromLatest && <button className="ally-latest" aria-label="Go to latest answer" onClick={() => scrollToLatest(true)}><ArrowDown size={17}/>Latest</button>}
       <form className="executive-ally-composer" onSubmit={e => void submit(e)}>
-        <details className="ally-report-scope"><summary>{scopeLabel} · {formatDisplayDate(scope.from,{month:'short'})} – {formatDisplayDate(scope.through,{month:'short'})}</summary><div><label>Community<select value={scopeChoice} disabled={busy || Boolean(active)} onChange={e=>setScope({...scope,communityIds:e.target.value?[e.target.value]:[]})}><option value="">All communities</option>{scopeChoice === 'selected' && <option value="selected" disabled>{scopeLabel}</option>}{ALAMO_FACILITIES.map(f=><option key={f.facilityId} value={f.facilityId}>{f.shortName}</option>)}</select></label><label>From<input type="date" value={scope.from} max={scope.through} required disabled={busy || Boolean(active)} onChange={e=>setScope({...scope,from:e.target.value})}/></label><label>Through<input type="date" value={scope.through} min={scope.from} required disabled={busy || Boolean(active)} onChange={e=>setScope({...scope,through:e.target.value})}/></label></div></details>
+        <details className="ally-report-scope"><summary>{scopeLabel} · {formatDisplayDate(scope.from,{month:'short'})} – {formatDisplayDate(scope.through,{month:'short'})}</summary><div>{!directorCommunityId && <label>Community<select value={scopeChoice} disabled={busy || Boolean(active)} onChange={e=>setScope({...scope,communityIds:e.target.value?[e.target.value]:[]})}><option value="">All communities</option>{scopeChoice === 'selected' && <option value="selected" disabled>{scopeLabel}</option>}{ALAMO_FACILITIES.map(f=><option key={f.facilityId} value={f.facilityId}>{f.shortName}</option>)}</select></label>}<label>From<input type="date" value={scope.from} max={scope.through} required disabled={busy || Boolean(active)} onChange={e=>setScope({...scope,from:e.target.value})}/></label><label>Through<input type="date" value={scope.through} min={scope.from} required disabled={busy || Boolean(active)} onChange={e=>setScope({...scope,through:e.target.value})}/></label></div></details>
         <div className="executive-ally-input"><textarea ref={input} aria-label={report ? 'Follow-up question' : 'Ask Ally'} placeholder="Ask Ally…" rows={2} maxLength={2000} value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => {if(e.key==='Enter' && !e.shiftKey && !e.nativeEvent.isComposing){e.preventDefault();if(!active && !busy) e.currentTarget.form?.requestSubmit();}}} disabled={busy || Boolean(report && !editable)}/>{active && editable ? <button type="button" aria-label="Stop" disabled={busy} onClick={() => void command('cancel')}><Square size={19}/></button> : <button type="submit" aria-label="Send question" disabled={busy || Boolean(active) || Boolean(report && !editable) || !draft.trim()}><ArrowUp size={22}/></button>}</div>
       </form>
     </div>
@@ -264,8 +271,8 @@ export default function ExecutiveAlly() {
     else if(expanded) setExpanded(false);
     else changeOpen(false);
   }
-  return <div className="executive-ally">
-    <dialog ref={dialog} className={`executive-ally-panel${surface==='chat' ? ' executive-ally-panel--chat' : ''}${expanded ? ' executive-ally-panel--expanded' : ''}`} aria-label="Ally" onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();escapePanel();}}} onCancel={e=>{e.preventDefault();escapePanel();}}>
+  return <div className={`executive-ally${directorCommunityId ? " executive-ally--director" : ""}`}>
+    <dialog ref={dialog} className={`executive-ally-panel${surface==='chat' ? ' executive-ally-panel--chat' : ''}${expanded ? ' executive-ally-panel--expanded' : ''}`} aria-label={directorCommunityId ? "Community Ally" : "Ally"} onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();escapePanel();}}} onCancel={e=>{e.preventDefault();escapePanel();}}>
       <header className="executive-ally-header"><AllyMark className="ally-panel-mark"/><strong>Ally</strong>
         {(!accessUncertain && reports.length>0 || agentChatConfigured) && <details ref={historyMenu} className="ally-conversation-history"><summary aria-label="Saved conversations" title="History"><History size={19}/><span>History</span></summary><nav aria-label="Saved reports">
           {!accessUncertain && reports.length>0 && <input aria-label="Search conversations" type="search" placeholder="Search" value={historySearch} onChange={e=>setHistorySearch(e.target.value)}/>}

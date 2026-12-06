@@ -6956,3 +6956,40 @@ real director sign-in was used for postdeployment acceptance. The Windows
 installer remains 0.1.32.0. No installer, membership, source grant, model call or
 clinical write changed. Roll back only to the pinned base above after checking
 that no newer release has superseded this revision.
+
+## December 5 director questions and reports
+
+Owner request: wire real Ally questions/reports for community-scoped Executive
+Directors, test and deploy. The owner subsequently deferred assigning director
+accounts. No account, source grant, consent, role, model allowance or independent
+engine configuration is changed by this candidate.
+
+Verified UI candidate: `platform-director-ally:20261205`, built from
+`sha256:6b7fb10f31277f6844aeea39f2707ebe31ead7f016ab101681fa5e66c39344f5`.
+Its 15 changed files are the main entry, director CSS and three entry HTML pages,
+including compressed variants. All 1,413 unrelated top-level module nodes and
+all server/dependency files match the base. The director helper and shared data
+chart renderer change; native React, identity, report client, source links and
+PDF chunk remain the serving owners. No new React root or production sign-in
+bypass is added.
+
+Validation: typecheck/build, source authorization suite, all-five-community report
+lifecycle/isolation tests, and browser flow on source and exact candidate passed.
+The fixture model is synthetic. Separately, an existing authorized executive
+completed a production aggregate-census question and a chart follow-up, with
+the published source date retained. That check exposed repeated community names
+on the chart's time axis. The shared renderer now prefers a valid date column,
+orders dates chronologically, and uses a table when dates are missing or
+ambiguous. A failing browser regression was reproduced before the fix; both
+the candidate browser flow and direct renderer cases now pass. No real resident
+rows, names or notes were requested. This does not independently reconcile
+the aggregate numbers with the warehouse. Interactive director acceptance
+remains deferred until account setup.
+
+The production dependency gate reports inherited high advisories in the agent
+runtime/OpenAI packages, router, tar and ws, and critical cross-spawn. This
+candidate does not change those bytes. The prior owner exception covered the
+previous dashboard release, so a new exception is required for this candidate.
+Deployment is pending that decision. Artifact receipts and logs are in
+`generated/director-ally-release-20261205/` and `generated/director-agent-20261205/`.
+Rollback is the exact base digest above; do not roll back over a later release.

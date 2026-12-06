@@ -1,3 +1,46 @@
+## December 5 — director questions and reports (verified candidate)
+
+The owner requested real questions and report generation for Executive Directors,
+restricted to their own community. The director helper now embeds the existing
+independent Ally report transport and renderer: questions, follow-ups, saved
+conversations, source-bound tables/charts, full report reading and authorized PDF
+export. The account's director community is fixed in every new request; page
+parameters cannot choose another community. Portfolio switching, organization-wide
+sharing and unrelated guidance chats are absent from this audience. An owner can
+preview San Pablo, using the owner's existing service access.
+
+`server/director-ally-policy.mjs` produces separate API/worker source grants from
+exactly one verified community role. They permit operating aggregates and deny
+raw resident, Carelog, Pipeline and ProForma records. The existing source owner
+checks community and capability scope before reads and revalidates before data
+leaves; the engine repeats these checks for follow-ups, sharing, history, PDF
+retrieval and publication. Neither the UI nor the grant builder enrolls a person.
+
+**Account enrollment was explicitly deferred by the owner.** Directory inspection
+found no Platform director app roles or assignments. Production membership remains
+the existing three executives, with their current grants. Enrolling a director
+later requires their confirmed account/community, the corresponding Platform
+role, principal-only Ally consent/assignment, API and worker membership, and the
+two narrow source grants. Removing access requires revoking those source grants
+and membership as well as the Platform role. Do not claim that an unassigned
+director can sign in, or that removing a UI role alone revokes independent Ally.
+
+All-five-community scope tests pass for create, follow-up, saved versions,
+cross-community sharing denial, raw-record denial and grant revocation. Browser
+checks use fictional data and the real report persistence/commands with a canned
+model; they prove request → report → follow-up → history, lost-response retry,
+revocation clearing and tablet/desktop fit. The immutable candidate repeats those
+checks against the serving native module. It changes only 15 browser files.
+The shared chart renderer also corrects the time axis discovered in a live
+question/follow-up: dates, rather than a repeated community name, label a trend.
+Missing or ambiguous dates fall back to the underlying table. The portfolio
+composer, server, dependency bytes and configuration remain intact.
+An existing authorized executive completed a real aggregate-census question and
+chart follow-up on production. This verifies the live engine path, not director
+enrollment or an independent numerical reconciliation against the warehouse.
+Evidence: `generated/director-agent-20261205/` and
+`generated/director-ally-release-20261205/`. See the [release receipt](deployment-operations.md#december-5-director-questions-and-reports).
+
 ## December 5 — director dashboard and Ally quick views (deployed)
 
 The owner requested Platform styling for the Executive Director dashboard and the

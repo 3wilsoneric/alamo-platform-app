@@ -72,3 +72,12 @@ change. The runner enforces three minutes before cutover and two minutes for
 separate; it is not rerun as routine deployment paperwork. Retain affected data,
 authorization, recovery, security and actual production behavior checks; reuse
 passing evidence only for the identical checked code/build/configuration.
+
+## December 5 — director Ally report candidate
+
+The director helper now uses the existing independent report engine; see the
+[living spec](docs/platform/alamoagent-build-spec.md#december-5-director-questions-and-reports-verified-candidate).
+The owner deferred account enrollment. Preserve that decision: no new director
+subjects, app-role assignments, source grants or consent are activated. New
+access must use the aggregate-only one-community policy and both existing source
+and engine authorization. UI restriction alone is not authorization.
