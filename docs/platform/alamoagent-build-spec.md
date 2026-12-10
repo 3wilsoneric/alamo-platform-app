@@ -1477,3 +1477,16 @@ cover the saved real answer's cell format, legacy links and unsafe Markdown.
 See the [deployment receipt](deployment-operations.md#november-30-pipeline-cohorts-and-saved-workspace-links).
 
 The link UI is deployed as `ally-links-6ce4b24`; CSS and unrelated browser modules retain the live baseline. Exact build/configuration verification and focused browser fixtures pass. Final live saved reopening was interrupted by Chrome disconnection; see the deployment receipt for that explicit limit.
+## December 10 — Ally for Andrew, Betty, Ruwan and John
+
+The owner authorized Ally in these four Platform accounts. Andrew Dominici and
+Betty Dominici already had executive report access. Ruwan Punchihewa and John
+Ramsbacher are enrolled with the same executive report capabilities and
+five-community source scope as Andrew and Betty. This is the existing Ally chat
+and report surface in Platform, not an Executive Director community-only helper.
+The browser participant list, exact Entra `Ally.Executive` assignments,
+principal-only delegated consent, API and worker membership, and two source-owned
+grants per new subject are separate controls. No all-tenant assignment or consent
+was added. The new grants have the same December 22, 2026 expiry as the existing
+executive grants. See [deployment operations](deployment-operations.md) for the
+release receipt and remaining signed-in acceptance limit.

@@ -9,7 +9,7 @@ export function executiveAllyReleaseMode(args) {
   const executives = args[0] === '--executives';
   const enabled = preview || pilot || executives;
   const participants = preview ? [{ id: '11111111-1111-4111-8111-111111111111', name: 'Test executive' }]
-    : executives ? [{ id: 'f73371d5-d2b4-48b4-a32b-1edc7c88869f', name: 'Eric Wilson' }, { id: 'e9f39185-d751-45c0-bcf5-c24d3565bdd9', name: 'Andrew Dominici' }, { id: '424b21d4-605a-43a6-8dff-2a89a846e698', name: 'Betty Dominici' }]
+    : executives ? [{ id: 'f73371d5-d2b4-48b4-a32b-1edc7c88869f', name: 'Eric Wilson' }, { id: 'e9f39185-d751-45c0-bcf5-c24d3565bdd9', name: 'Andrew Dominici' }, { id: '424b21d4-605a-43a6-8dff-2a89a846e698', name: 'Betty Dominici' }, { id: '98b7557c-381b-4a69-81ba-0a3f6540846a', name: 'Ruwan Punchihewa' }, { id: '0e8bbbdb-e2aa-4ed5-9a76-5813c04203c8', name: 'John Ramsbacher' }]
     : pilot ? [{ id: 'f73371d5-d2b4-48b4-a32b-1edc7c88869f', name: 'Eric Wilson' }] : [];
   const origin = preview ? 'https://ally.invalid'
     : pilot || executives ? 'https://alamo-ally-prod-api.wittysmoke-69c99f62.westus2.azurecontainerapps.io' : '';

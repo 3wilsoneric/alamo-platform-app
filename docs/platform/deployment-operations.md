@@ -6879,3 +6879,38 @@ Private evidence and reader-preserving recovery instructions:
 immutable `95dcd4fab2635d7b6de70fa0c6d9791f257871240a4b69f080f2f2f362f9ea97` image.
 After new-format writes, retain the new API readers while stopping/recovering the
 worker; do not blindly restore the old engine over forward-written reports.
+## December 10 — Ally added to four Platform profiles
+
+Owner request: make Ally available to Andrew Dominici, Betty Dominici, Ruwan
+Punchihewa, and John Ramsbacher. Andrew and Betty already had service membership,
+delegated consent, and source grants. The two new exact Entra subjects are Ruwan
+`98b7557c-381b-4a69-81ba-0a3f6540846a` and John
+`0e8bbbdb-e2aa-4ed5-9a76-5813c04203c8`. Each received the existing
+`Ally.Executive` app role and a principal-only `access_as_user` grant from the
+Platform client to Ally. No tenant-wide grant was made.
+
+The source-owned report registry in `alamodatalake/ally-source-grants` gained
+API and worker grants for each subject, copied from Andrew's executive grant
+except for subject and record ID. Its conditional upload advanced the ETag from
+`0x8DF4D0F00B99C78` to `0x8DF56F10B2E5818`. All four are authorized for the
+same five-community report scope; an unlisted subject is denied. The grants
+expire December 22, 2026. Ally API and worker membership now contain the same
+five subjects, including Eric; the API revision is
+`alamo-ally-prod-api--0000001` and is running.
+
+The Platform browser participant list was overlaid on immutable base image
+`sha256:e07b7308e232ff582c1a48188fbffcc7ff52348b332c0d6dc08b80c7801b66a5`.
+Only three SPA route indexes and the fingerprinted JavaScript asset (plus their
+compressed copies) changed. Release image
+`sha256:dcf6948f0ddb8594f5016bce5763f38c9966e9996c10de3dd384cf92694d5480`
+serves as `alamo-platform-prod-web--allyprofiles1210`, healthy at latest 100%
+traffic. The previous image digest is the rollback target.
+
+Verification: the source authorization check accepted all four and denied an
+unlisted subject; five release-mode tests passed; patched JavaScript syntax
+passed; the live asset hash matches the prepared asset; `/`, `/chat/`,
+`/admissions/`, `/analytics/`, and `/home/` return its new fingerprint. Platform
+and Ally `/healthz` returned 200, and the unauthenticated Ally report path
+returned 401. Entra role assignments and principal consent for Ruwan and John
+were read back, as was the exact source grant blob. Their own signed-in browser
+sessions were not available for a personal acceptance test.
