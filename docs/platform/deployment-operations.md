@@ -6914,3 +6914,15 @@ and Ally `/healthz` returned 200, and the unauthenticated Ally report path
 returned 401. Entra role assignments and principal consent for Ruwan and John
 were read back, as was the exact source grant blob. Their own signed-in browser
 sessions were not available for a personal acceptance test.
+
+Later on December 10, the owner requested one-year grants for everyone. The ten
+human source grants (API and worker for each of Eric, Andrew, Betty, Ruwan, and
+John) now expire at `2027-12-11T00:00:00.000Z`, remaining valid through
+December 10, 2027. The conditional registry write advanced the ETag from
+`0x8DF56F10B2E5818` to `0x8DF56F47804C678`. A production readback matched the
+prepared registry exactly; the only changed field in those ten records is
+`expiresAt`. The separate evaluation grant remains at its December 17, 2026
+expiry. Source authorization checks accepted all ten API/worker paths at a
+mid-2027 timestamp and denied an expired evaluation and an unlisted subject.
+No image, Entra assignment, consent, capability, community, or detail scope
+changed in this renewal.

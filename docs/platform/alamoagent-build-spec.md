@@ -1487,6 +1487,7 @@ and report surface in Platform, not an Executive Director community-only helper.
 The browser participant list, exact Entra `Ally.Executive` assignments,
 principal-only delegated consent, API and worker membership, and two source-owned
 grants per new subject are separate controls. No all-tenant assignment or consent
-was added. The new grants have the same December 22, 2026 expiry as the existing
-executive grants. See [deployment operations](deployment-operations.md) for the
-release receipt and remaining signed-in acceptance limit.
+was added. All ten human API/worker grants for Eric, Andrew, Betty, Ruwan, and
+John were subsequently renewed through December 10, 2027. The separate
+evaluation identity was not renewed. See [deployment operations](deployment-operations.md)
+for the release and renewal receipts and remaining signed-in acceptance limit.
