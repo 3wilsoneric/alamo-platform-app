@@ -1,0 +1,333 @@
+{
+  "workspace": {
+    "schemaVersion": 1,
+    "revision": 0,
+    "snapshotId": "ffbe6e2311f797ad4f19c88826b3d729ed4d97b299286f5504f26c3d7013f24b",
+    "sourceStateFingerprint": "18e5d1935e6eda9a5cd5810325d86a19dbe5e8e479f4ef1d0ca3e42cad04037e",
+    "conversationAvailable": false,
+    "requests": [],
+    "processes": [
+      {
+        "id": "draft:522eebcb-193f-48ca-958f-3440877b09ac",
+        "title": "Fictional referral handoff",
+        "description": "Prepare a draft",
+        "kind": "procedure",
+        "status": "published",
+        "grounding": "author-entered",
+        "origin": "draft",
+        "fingerprint": "3725dcdd07c50c7f1527ab25a2d2e453d5aeeace6c9ffc6bf90e6a613a9341e1",
+        "revision": 5,
+        "source": {
+          "nodeId": "draft:522eebcb-193f-48ca-958f-3440877b09ac",
+          "snapshotId": "ffbe6e2311f797ad4f19c88826b3d729ed4d97b299286f5504f26c3d7013f24b",
+          "fingerprint": "30cdbe15d8f665f322c30cd65fbfd262859651f848538083537fbb5aae361f4a",
+          "draftId": "522eebcb-193f-48ca-958f-3440877b09ac",
+          "revision": 5,
+          "pointer": "/content"
+        },
+        "trigger": "",
+        "ownerRole": "",
+        "audience": "Practice",
+        "prerequisites": "",
+        "handoff": "",
+        "exceptions": "",
+        "completionCriteria": "",
+        "applicability": "",
+        "steps": [],
+        "flow": {
+          "schemaVersion": 1,
+          "entryStepId": null,
+          "transitions": []
+        },
+        "flowOrigin": "sequence",
+        "connections": [],
+        "gaps": [],
+        "automationRequests": [
+          {
+            "name": "Prepare referral handoff draft",
+            "intent": "Prepare fictional facts for human review.",
+            "inputs": [
+              "Fictional packet"
+            ],
+            "steps": [
+              {
+                "instruction": "Prepare a handoff draft",
+                "system": "Pipeline",
+                "expectedResult": "Draft ready for review"
+              },
+              {
+                "instruction": "Verify the recipient",
+                "system": "Human",
+                "expectedResult": "Owner verifies in the source"
+              }
+            ],
+            "stopConditions": [
+              "Missing facts"
+            ]
+          }
+        ]
+      }
+    ],
+    "issues": [],
+    "attempts": [],
+    "changeImpact": {
+      "publications": [],
+      "connections": [],
+      "learning": [],
+      "limits": {
+        "publications": 128,
+        "connections": 512,
+        "learning": 128,
+        "traversal": {
+          "depth": 32,
+          "documents": 128,
+          "connections": 512,
+          "findings": 32
+        }
+      },
+      "truncated": false
+    },
+    "permissions": [
+      "read",
+      "contribute",
+      "review"
+    ],
+    "mode": "local-preview"
+  },
+  "learning": {
+    "schemaVersion": 1,
+    "revision": 0,
+    "mode": "local-preview",
+    "permissions": [
+      "read",
+      "contribute",
+      "review"
+    ],
+    "actor": {
+      "id": "fictional-author",
+      "name": "Fictional Author"
+    },
+    "roles": [],
+    "materials": [
+      {
+        "id": "f37bce31-aa17-47e7-9807-4fd1ffbd0477",
+        "documentId": "522eebcb-193f-48ca-958f-3440877b09ac",
+        "title": "Fictional referral handoff",
+        "kind": "procedure",
+        "audience": "Practice",
+        "contentRevision": 2,
+        "publicationRevision": 5,
+        "contentHash": "30cdbe15d8f665f322c30cd65fbfd262859651f848538083537fbb5aae361f4a",
+        "publishedAt": "2026-11-22T12:00:00.000Z",
+        "fingerprint": "57e867f25fae4accb57cb942e45f6891b7a8535ba68d859238423aa4af4f8921",
+        "status": "current",
+        "reason": "",
+        "dependencyReview": {
+          "status": "current",
+          "findings": [],
+          "truncated": false,
+          "checkedDocuments": 1,
+          "checkedConnections": 0,
+          "limits": {
+            "depth": 32,
+            "documents": 128,
+            "connections": 512,
+            "findings": 32
+          }
+        },
+        "roles": [],
+        "source": {
+          "nodeId": "draft:522eebcb-193f-48ca-958f-3440877b09ac",
+          "snapshotId": "ffbe6e2311f797ad4f19c88826b3d729ed4d97b299286f5504f26c3d7013f24b",
+          "fingerprint": "30cdbe15d8f665f322c30cd65fbfd262859651f848538083537fbb5aae361f4a",
+          "draftId": "522eebcb-193f-48ca-958f-3440877b09ac",
+          "revision": 5,
+          "pointer": "/content",
+          "publicationId": "f37bce31-aa17-47e7-9807-4fd1ffbd0477"
+        }
+      }
+    ],
+    "acknowledgements": [],
+    "attempts": [],
+    "references": [],
+    "changeImpact": {
+      "publications": [],
+      "connections": [],
+      "learning": [],
+      "limits": {
+        "publications": 128,
+        "connections": 512,
+        "learning": 128,
+        "traversal": {
+          "depth": 32,
+          "documents": 128,
+          "connections": 512,
+          "findings": 32
+        }
+      },
+      "truncated": false
+    },
+    "conversationAvailable": false,
+    "sourceStateFingerprint": "18e5d1935e6eda9a5cd5810325d86a19dbe5e8e479f4ef1d0ca3e42cad04037e"
+  },
+  "material": {
+    "id": "f37bce31-aa17-47e7-9807-4fd1ffbd0477",
+    "documentId": "522eebcb-193f-48ca-958f-3440877b09ac",
+    "title": "Fictional referral handoff",
+    "kind": "procedure",
+    "audience": "Practice",
+    "contentRevision": 2,
+    "publicationRevision": 5,
+    "contentHash": "30cdbe15d8f665f322c30cd65fbfd262859651f848538083537fbb5aae361f4a",
+    "publishedAt": "2026-11-22T12:00:00.000Z",
+    "fingerprint": "57e867f25fae4accb57cb942e45f6891b7a8535ba68d859238423aa4af4f8921",
+    "status": "current",
+    "reason": "",
+    "dependencyReview": {
+      "status": "current",
+      "findings": [],
+      "truncated": false,
+      "checkedDocuments": 1,
+      "checkedConnections": 0,
+      "limits": {
+        "depth": 32,
+        "documents": 128,
+        "connections": 512,
+        "findings": 32
+      }
+    },
+    "roles": [],
+    "content": {
+      "title": "Fictional referral handoff",
+      "kind": "procedure",
+      "audience": "Practice",
+      "purpose": "Prepare a draft",
+      "sourceReference": "Fixture only",
+      "body": "Prepare a draft. A person verifies the recipient."
+    },
+    "attachments": [],
+    "process": {
+      "id": "publication:f37bce31-aa17-47e7-9807-4fd1ffbd0477",
+      "title": "Fictional referral handoff",
+      "description": "Prepare a draft",
+      "kind": "procedure",
+      "status": "published",
+      "grounding": "author-entered",
+      "origin": "publication",
+      "fingerprint": "57e867f25fae4accb57cb942e45f6891b7a8535ba68d859238423aa4af4f8921",
+      "revision": 5,
+      "source": {
+        "nodeId": "draft:522eebcb-193f-48ca-958f-3440877b09ac",
+        "snapshotId": "ffbe6e2311f797ad4f19c88826b3d729ed4d97b299286f5504f26c3d7013f24b",
+        "fingerprint": "30cdbe15d8f665f322c30cd65fbfd262859651f848538083537fbb5aae361f4a",
+        "draftId": "522eebcb-193f-48ca-958f-3440877b09ac",
+        "revision": 5,
+        "pointer": "/content",
+        "publicationId": "f37bce31-aa17-47e7-9807-4fd1ffbd0477"
+      },
+      "trigger": "",
+      "ownerRole": "",
+      "audience": "Practice",
+      "prerequisites": "",
+      "handoff": "",
+      "exceptions": "",
+      "completionCriteria": "",
+      "applicability": "",
+      "steps": [],
+      "flow": {
+        "schemaVersion": 1,
+        "entryStepId": null,
+        "transitions": []
+      },
+      "flowOrigin": "sequence",
+      "connections": [],
+      "gaps": [],
+      "automationRequests": [
+        {
+          "name": "Prepare referral handoff draft",
+          "intent": "Prepare fictional facts for human review.",
+          "inputs": [
+            "Fictional packet"
+          ],
+          "steps": [
+            {
+              "instruction": "Prepare a handoff draft",
+              "system": "Pipeline",
+              "expectedResult": "Draft ready for review"
+            },
+            {
+              "instruction": "Verify the recipient",
+              "system": "Human",
+              "expectedResult": "Owner verifies in the source"
+            }
+          ],
+          "stopConditions": [
+            "Missing facts"
+          ]
+        }
+      ]
+    },
+    "source": {
+      "nodeId": "draft:522eebcb-193f-48ca-958f-3440877b09ac",
+      "snapshotId": "ffbe6e2311f797ad4f19c88826b3d729ed4d97b299286f5504f26c3d7013f24b",
+      "fingerprint": "30cdbe15d8f665f322c30cd65fbfd262859651f848538083537fbb5aae361f4a",
+      "draftId": "522eebcb-193f-48ca-958f-3440877b09ac",
+      "revision": 5,
+      "pointer": "/content",
+      "publicationId": "f37bce31-aa17-47e7-9807-4fd1ffbd0477"
+    }
+  },
+  "evidence": {
+    "schemaVersion": 1,
+    "producer": "ProForma",
+    "revision": "18e5d1935e6eda9a5cd5810325d86a19dbe5e8e479f4ef1d0ca3e42cad04037e",
+    "view": "read",
+    "sourceMode": "published",
+    "publication": {
+      "id": "f37bce31-aa17-47e7-9807-4fd1ffbd0477",
+      "documentId": "522eebcb-193f-48ca-958f-3440877b09ac",
+      "fingerprint": "57e867f25fae4accb57cb942e45f6891b7a8535ba68d859238423aa4af4f8921",
+      "contentRevision": 2,
+      "publishedAt": "2026-11-22T12:00:00.000Z",
+      "href": "/workflow?view=training&publication=f37bce31-aa17-47e7-9807-4fd1ffbd0477&fingerprint=57e867f25fae4accb57cb942e45f6891b7a8535ba68d859238423aa4af4f8921"
+    },
+    "title": "Fictional referral handoff",
+    "status": "published",
+    "citation": {
+      "nodeId": "draft:522eebcb-193f-48ca-958f-3440877b09ac",
+      "snapshotId": "ffbe6e2311f797ad4f19c88826b3d729ed4d97b299286f5504f26c3d7013f24b",
+      "fingerprint": "30cdbe15d8f665f322c30cd65fbfd262859651f848538083537fbb5aae361f4a",
+      "draftId": "522eebcb-193f-48ca-958f-3440877b09ac",
+      "revision": 5,
+      "pointer": "/content",
+      "publicationId": "f37bce31-aa17-47e7-9807-4fd1ffbd0477"
+    },
+    "format": "record",
+    "excerpt": "{\n  \"title\": \"Fictional referral handoff\",\n  \"kind\": \"procedure\",\n  \"audience\": \"Practice\",\n  \"purpose\": \"Prepare a draft\",\n  \"sourceReference\": \"Fixture only\",\n  \"body\": \"Prepare a draft. A person verifies the recipient.\"\n}",
+    "characters": 224,
+    "nextOffset": null
+  },
+  "history": {
+    "revision": 0,
+    "sourceStateFingerprint": "18e5d1935e6eda9a5cd5810325d86a19dbe5e8e479f4ef1d0ca3e42cad04037e",
+    "turns": [],
+    "hasEarlier": false,
+    "sourceSelection": {
+      "revision": 0,
+      "active": null,
+      "unavailable": false,
+      "sources": []
+    }
+  },
+  "drafts": {
+    "documents": [
+      {
+        "id": "522eebcb-193f-48ca-958f-3440877b09ac",
+        "title": "Fictional referral handoff",
+        "revision": 5,
+        "state": "published",
+        "updatedAt": "2026-11-22T12:00:00.000Z"
+      }
+    ]
+  }
+}

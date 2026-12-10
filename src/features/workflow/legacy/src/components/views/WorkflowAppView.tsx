@@ -59,7 +59,7 @@ export default function WorkflowAppView({
   const notice = page === 'policies' ? 'Policy reference preview · Sample policy statuses are not approvals. Verify the authoritative policy before use.'
     : page === 'assist' ? 'Guidance demo · Scenario matching uses sample content. No live care records or actions are connected.'
     : page === 'procedures' || page === 'walkthrough' ? 'Reference procedures · Includes authored assessor drafts and sample guides. Check the source and review status before use.' : null
-  const marginLeft = compactViewport ? 0 : sidebarCollapsed ? SIDEBAR_COL : 104
+  const marginLeft = compactViewport ? 0 : sidebarCollapsed ? SIDEBAR_COL : 224
 
   const startWalkthrough = (proc: Procedure, context: WalkthroughLaunchContext = { source: 'procedures' }) => {
     setWalkthroughProcId(proc.id)

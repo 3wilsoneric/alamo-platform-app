@@ -1,3 +1,45 @@
+## December 10 ProForma workspace and guidance handoff — local candidate
+
+ProForma remains the independent owner of roles, procedures, authoring, review,
+publication and learning. Ally's existing analytical `proforma-records` connection
+is reused. Discuss with Ally attaches a selected workflow or exact published
+version to the main conversation without submitting anything. The user's message
+and a readable guide link are shown; source identifiers stay in the transport.
+Failed sends retain both message and attachment. This is a read/draft interaction,
+not a new autonomous workflow or an application grant.
+
+The source-owned published mode now rejects nonpublication citations and returns
+current publication identity plus an exact reader link. Reads recheck source
+revision and authorization before returning. The report renderer admits only the
+fixed ProForma publication route with a valid publication ID and fingerprint;
+other link validation remains intact. The reader detects stale linked versions
+instead of silently replacing them. The source overlay can upgrade the one known
+previous reader hash or reapply an identical version; unknown installations fail
+reconciliation.
+
+The ProForma UI has a labeled rail, workflow/document/review lists and adjacent
+writing on desktop. Mobile library/writing switches preserve unsent content;
+publication links open directly into the guide, with its list available on demand.
+The owner gate and existing authoring, practice, execution and review paths remain.
+
+Evidence: `check:browser-proforma-ally` covers desktop/390px/320px, no automatic
+submission, exact context, failed-send recovery, readable citations, stale links
+and retained mobile input. It uses a source-service-derived fictional publication
+and an explicitly canned Ally answer. `check:executive-reports`, the ProForma
+source/overlay checks, typecheck, docs and build pass. Canonical ProForma strict
+role validation, lint/build, guidance, maintenance, handoff and existing
+editor/mobile recovery checks also pass; 17 assessor procedures / 81 steps remain.
+These checks do not establish live model answer quality.
+
+This candidate is **not deployed**. The isolated checkout is
+`codex/proforma-ally-20261210`, based on `ef13022`. December 10 read-only inspection
+found live Platform `time-1208-d5f214d` and Ally `cohort-7310fe4`; newer live
+Time/Fleet/Carelog changes must be reconciled or preserved during release. No paid
+model calls, source publication, activation, production writes or access expansion
+occurred. Next delivery is the preserved Platform release and signed-in owner
+acceptance, followed by an explicitly budgeted live guidance check if needed.
+The older dated sections below retain their historical status.
+
 ## Dataset-backed measure tables — November 29 deployed
 
 The measures adapter now presents only requested metrics and meaningful dimensions

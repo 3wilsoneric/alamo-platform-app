@@ -3,8 +3,8 @@ import type { NavPage } from './types'
 export type WorkflowPage = Exclude<NavPage, 'home' | 'incident_center' | 'eldermark_agent'>
 export const WORKFLOW_TITLES: Record<WorkflowPage, string> = {
   dashboard: 'Workspace', drafts: 'Documents', role_library: 'Roles',
-  processes: 'Workflows', knowledge: 'Sources & connections', procedures: 'Procedures', documents: 'Source library',
-  policies: 'Policies', training: 'Read & practice', organization: 'Organization preview',
+  processes: 'Workflows', knowledge: 'Knowledge', procedures: 'Procedures', documents: 'Source library',
+  policies: 'Policies', training: 'Published guides', organization: 'Organization preview',
   assist: 'Guidance demo', demo: 'Demo', walkthrough: 'Walkthrough',
   forms: 'Forms · planned', settings: 'Settings · planned',
 }

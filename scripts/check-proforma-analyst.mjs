@@ -33,6 +33,7 @@ const code=await readFile(new URL('../deploy/proforma-analyst-reader.mjs',import
 const overlay=analystOverlay(originals,code);
 assert.match(overlay[analystPaths.service],/changed && pathname !== '\/processes\/analyst'/);
 assert.deepEqual(analystOverlay(overlay,code),overlay);
+assert.throws(()=>analystOverlay({...overlay,[analystPaths.reader]:code+'\n// independently changed'},code),/Reconcile/);
 assert.throws(()=>analystOverlay({...originals,[analystPaths.service]:'changed boundary'},code));
 
 const id='11111111-1111-4111-8111-111111111111',person='22222222-2222-4222-8222-222222222222';

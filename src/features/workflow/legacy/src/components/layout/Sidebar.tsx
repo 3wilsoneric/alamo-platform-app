@@ -15,10 +15,10 @@ const TOP_ITEMS = [
 const NAV_SECTIONS = [
     { id: 'understand', label: 'Reference', items: [
         { id: 'role_library' as const, label: 'Roles' },
-        { id: 'knowledge' as const, label: 'Sources & connections' },
+        { id: 'knowledge' as const, label: 'Knowledge' },
     ] },
     { id: 'reference', label: 'Learning', items: [
-        { id: 'training' as const, label: 'Read & practice' },
+        { id: 'training' as const, label: 'Published guides' },
     ] },
 
 ]
@@ -146,7 +146,7 @@ export default function Sidebar({ active, onNav, collapsed, compactViewport = fa
             data-compact={compactViewport}
             data-collapsed={collapsed}
             className="workflow-sidebar fixed left-0 top-0 bottom-0 z-50 flex flex-col overflow-hidden transition-[width] duration-200"
-            style={{ width: collapsed ? SIDEBAR_COL : compactViewport ? 248 : 104, background: '#f8faf9', borderRight: '1px solid #d9e0e3' }}
+            style={{ width: collapsed ? SIDEBAR_COL : compactViewport ? 248 : 224, background: '#f8faf9', borderRight: '1px solid #d9e0e3' }}
         >
             {/* Logo */}
             <div className={`sidebar-brand h-[64px] flex items-center flex-shrink-0 border-b ${collapsed ? 'justify-center' : 'px-4 justify-between'}`}>
@@ -186,7 +186,7 @@ export default function Sidebar({ active, onNav, collapsed, compactViewport = fa
                 <div className="sidebar-divider h-px mb-4" style={{ margin: collapsed ? '0 10px 16px' : '0 8px 16px' }} />
 
                 {NAV_SECTIONS.map(section => {
-                    const open = !compactViewport || openSections[section.id]
+                    const open = openSections[section.id]
                     return (
                         <div key={section.id} className="mb-4">
                             {!collapsed && (

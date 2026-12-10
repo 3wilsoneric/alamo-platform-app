@@ -1,6 +1,7 @@
 import type { ReportDataset } from './reportClient';
 import type { ReactNode } from 'react';
 import { reportColumnLabel, reportCellValue as displayValue } from '../../../../shared/report-display.mjs';
+import {proformaPublicationLink} from '../../../../shared/ally-guidance-context.mjs';
 import {resolveEveryAgentLink} from '@alamo/agent-runtime/shared/everyagent-links.mjs';
 
 export function ReportCell({value,label,renderCell}:{value:Parameters<typeof displayValue>[0];label:string;renderCell?:((text:string)=>ReactNode)|undefined}) {
@@ -9,7 +10,7 @@ export function ReportCell({value,label,renderCell}:{value:Parameters<typeof dis
     const markdownLink = typeof value === 'string' ? /^\[([^\]\n]+)\]\(([^\s)]+)\)$/.exec(value) : null;
     const href = markdownLink?.[2] ?? value;
     if(typeof href==='string' && /^(https:\/\/|\/(?!\/))/.test(href)) {
-      try { return <a href={resolveEveryAgentLink(href).href} target="_blank" rel="noopener noreferrer">{markdownLink?.[1] ?? label}</a>; }
+      try { return <a href={proformaPublicationLink(href) ?? resolveEveryAgentLink(href).href} target="_blank" rel="noopener noreferrer">{markdownLink?.[1] ?? label}</a>; }
       catch { /* Unregistered destinations remain readable text. */ }
     }
     return text;

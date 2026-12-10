@@ -13,6 +13,7 @@ import ReportView, { type ReportMeasures } from './ReportView';
 import AgentConversationHome from '../conversations/AgentConversationHome';
 import { agentChatConfigured } from '../conversations/agentTransport';
 import { OPEN_ALLY_EVENT } from '../allyLauncher';
+import { allyGuidanceContext, guidanceQuestion, guidanceQuestionParts, proformaPublicationLink, type GuidanceContext } from '../../../../shared/ally-guidance-context.mjs';
 import AllyMark from '../components/AllyMark';
 import { useAllyTransition } from '../components/useAllyTransition';
 import './executiveAlly.css';
@@ -22,6 +23,13 @@ function initialScope(search: string): ReportScope {
   const params = new URLSearchParams(search), community = params.get('community') ?? params.get('facilityId');
   const through = today();
   return {communityIds: ALAMO_FACILITIES.some(f => f.facilityId === community) ? [community!] : [], from: `${through.slice(0,4)}-01-01`, through};
+}
+function ConversationQuestion({value}: {value: string}) {
+  const {question,source}=guidanceQuestionParts(value);
+  const href=source?.publicationId && proformaPublicationLink(`/workflow?view=training&publication=${source.publicationId}&fingerprint=${source.fingerprint}`);
+  return <div className="ally-thread-question"><span className="sr-only">You: </span>{question}
+    {source && <span className="ally-question-source">{href ? <a href={href} target="_blank" rel="noopener noreferrer">ProForma · {source.title}</a> : <>ProForma · {source.title}</>}</span>}
+  </div>;
 }
 export default function ExecutiveAlly() {
   const {instance} = useMsal();
@@ -33,6 +41,7 @@ export default function ExecutiveAlly() {
   const [expanded, setExpanded] = useState(false);
   const [surface, setSurface] = useState<'chat'|'reports'>('reports');
   const [chatId, setChatId] = useState<string | null>(null);
+  const [guidance, setGuidance] = useState<GuidanceContext | null>(null);
   const [report, setReport] = useState<ExecutiveReport | null>(null), [draft, setDraft] = useState('');
   const history = useReportHistory(report, open && surface === 'reports', client);
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
@@ -112,7 +121,13 @@ export default function ExecutiveAlly() {
   }, [open]);
   const changeOpen = useAllyTransition(open, setOpen, dialog);
   useEffect(() => {
-    const toggleFromHeader = () => { if (!open) setSurface('reports'); changeOpen(!open); };
+    const toggleFromHeader = (event: Event) => {
+      const context = event instanceof CustomEvent ? allyGuidanceContext(event.detail?.guidance) : null;
+      if (context) {
+        setGuidance(context); setSurface('reports'); changeOpen(true);
+        requestAnimationFrame(() => input.current?.focus({preventScroll:true}));
+      } else { if (!open) setSurface('reports'); changeOpen(!open); }
+    };
     window.addEventListener(OPEN_ALLY_EVENT, toggleFromHeader);
     return () => window.removeEventListener(OPEN_ALLY_EVENT, toggleFromHeader);
   }, [changeOpen, open]);
@@ -175,7 +190,7 @@ export default function ExecutiveAlly() {
     request.current?.abort(); running.current = false;
     historyMenu.current?.removeAttribute('open');
     revealLatest.current = true;
-    setDocumentVersion(null); setReport(null); setDraft(''); setShare(false);
+    setDocumentVersion(null); setReport(null); setDraft(''); setShare(false); setGuidance(null);
     const loaded = await perform(signal => client.get(value, version, signal));
     if (loaded && dialog.current?.open) input.current?.focus({preventScroll:true});
   }
@@ -184,17 +199,19 @@ export default function ExecutiveAlly() {
     await perform(async signal => { const next = await client.command(report, action, extra, signal); return client.get(next, undefined, signal); });
   }
   async function submit(e: FormEvent) {
-    e.preventDefault(); const text = draft.trim(); if (!text || busy || report && reportRunning(report.status)) return;
+    e.preventDefault(); if (!draft.trim() || busy || report && reportRunning(report.status)) return;
+    const text = guidance ? guidanceQuestion(draft, guidance) : draft.trim();
+    if (text.length > 2000) { setError('Shorten the message so the attached ProForma source fits. Your text is retained.'); return; }
     const key = JSON.stringify([report?.id, text, scope]);
     revealLatest.current = true; setPendingQuestion(text);
     const sent = await perform(async signal => {
       const next = report ? await client.command(report, 'followup', {objective: text, scope, requestId: commandId(key)}, signal) : await client.create(text, scope, commandId(key), signal);
       return client.get(next, undefined, signal);
     });
-    if (sent) setDraft('');
+    if (sent) { setDraft(''); setGuidance(current => current === guidance ? null : current); }
     setPendingQuestion(null);
   }
-  function startNew() { if (busy) return; ++generation.current; historyMenu.current?.removeAttribute('open'); setDocumentVersion(null); setChartSelection({}); setReport(null); setPendingQuestion(null); setError(null); setShare(false); setDraft(''); setScope(initialScope(location.search)); input.current?.focus(); }
+  function startNew() { if (busy) return; setGuidance(null); ++generation.current; historyMenu.current?.removeAttribute('open'); setDocumentVersion(null); setChartSelection({}); setReport(null); setPendingQuestion(null); setError(null); setShare(false); setDraft(''); setScope(initialScope(location.search)); input.current?.focus(); }
   function openBlankReport() { startNew(); setChatId(null); setSurface('reports'); requestAnimationFrame(()=>input.current?.focus()); }
   async function exportReport(value = report) {
     if (!value || busy) return;
@@ -236,7 +253,7 @@ export default function ExecutiveAlly() {
           {history.loading && <p className="ally-history-status" role="status">Loading earlier answers…</p>}
           {history.unavailable && <p className="ally-history-status" role="status">Some earlier answers are unavailable. <button type="button" onClick={history.retry}>Retry</button></p>}
           {threadAnswers.map(value => <div className="ally-thread-turn" data-version={value.selectedVersion} data-working={reportRunning(value.status)} key={reportKey(value)} ref={value === report && !pendingQuestion ? latestTurn : undefined}>
-            <div className="ally-thread-question"><span className="sr-only">You: </span>{value.objective}</div>
+            <ConversationQuestion value={value.objective}/>
             <div className="ally-thread-answer"><span className="sr-only">Ally: </span>
               {reportRunning(value.status) && <div className="ally-thread-progress" role="status"><span className="ally-working-dot" aria-hidden="true"/>{reportStatus(value.status)}{value.totalSources > 0 && <span>{value.completedSources}/{value.totalSources}</span>}</div>}
               {value.error && <p role="status">{value.error}</p>}
@@ -245,12 +262,13 @@ export default function ExecutiveAlly() {
               {value.artifact && <footer className="ally-thread-actions"><button type="button" onClick={e => {documentOpener.current=e.currentTarget;setDocumentSource(null);setExpanded(true);setDocumentVersion(value.selectedVersion);}}>Open report</button>{value === report && reportActions}</footer>}
             </div>
           </div>)}
-          {pendingQuestion && <div className="ally-thread-turn" ref={latestTurn}><div className="ally-thread-question"><span className="sr-only">You: </span>{pendingQuestion}</div><div className="ally-thread-progress" role="status"><span className="ally-working-dot" aria-hidden="true"/>Sending…</div></div>}
+          {pendingQuestion && <div className="ally-thread-turn" ref={latestTurn}><ConversationQuestion value={pendingQuestion}/><div className="ally-thread-progress" role="status"><span className="ally-working-dot" aria-hidden="true"/>Sending…</div></div>}
         </div>
         {share && report && !error && <fieldset className="ally-report-sharing"><legend>Report access</legend>{reportParticipants().filter(p=>p.id!==report.ownerId).map(p => <label key={p.id}><input type="checkbox" checked={report.readers.includes(p.id)} disabled={busy} onChange={e => void command(e.target.checked ? 'share' : 'unshare',{readerId:p.id})}/>{p.name}</label>)}<p>Recipients need their own source access.</p><button onClick={() => {const url=new URL(location.pathname,window.location.origin);url.searchParams.set('allyReport',`${report.ownerId}/${report.id}`);void navigator.clipboard.writeText(url.href).catch(()=>setError('The report link could not be copied.'));}}>Copy link</button></fieldset>}
       </div>
       {awayFromLatest && <button className="ally-latest" aria-label="Go to latest answer" onClick={() => scrollToLatest(true)}><ArrowDown size={17}/>Latest</button>}
       <form className="executive-ally-composer" onSubmit={e => void submit(e)}>
+        {guidance && <div className="ally-guidance-context" role="status"><div><strong>{guidance.title}</strong><span>ProForma · {guidance.publicationId ? 'published guide' : 'workflow'} · next message</span></div><button type="button" aria-label="Remove ProForma context" disabled={busy} onClick={() => setGuidance(null)}><X size={16}/></button></div>}
         <details className="ally-report-scope"><summary>{scopeLabel} · {formatDisplayDate(scope.from,{month:'short'})} – {formatDisplayDate(scope.through,{month:'short'})}</summary><div><label>Community<select value={scopeChoice} disabled={busy || Boolean(active)} onChange={e=>setScope({...scope,communityIds:e.target.value?[e.target.value]:[]})}><option value="">All communities</option>{scopeChoice === 'selected' && <option value="selected" disabled>{scopeLabel}</option>}{ALAMO_FACILITIES.map(f=><option key={f.facilityId} value={f.facilityId}>{f.shortName}</option>)}</select></label><label>From<input type="date" value={scope.from} max={scope.through} required disabled={busy || Boolean(active)} onChange={e=>setScope({...scope,from:e.target.value})}/></label><label>Through<input type="date" value={scope.through} min={scope.from} required disabled={busy || Boolean(active)} onChange={e=>setScope({...scope,through:e.target.value})}/></label></div></details>
         <div className="executive-ally-input"><textarea ref={input} aria-label={report ? 'Follow-up question' : 'Ask Ally'} placeholder="Ask Ally…" rows={2} maxLength={2000} value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => {if(e.key==='Enter' && !e.shiftKey && !e.nativeEvent.isComposing){e.preventDefault();if(!active && !busy) e.currentTarget.form?.requestSubmit();}}} disabled={busy || Boolean(report && !editable)}/>{active && editable ? <button type="button" aria-label="Stop" disabled={busy} onClick={() => void command('cancel')}><Square size={19}/></button> : <button type="submit" aria-label="Send question" disabled={busy || Boolean(active) || Boolean(report && !editable) || !draft.trim()}><ArrowUp size={22}/></button>}</div>
       </form>

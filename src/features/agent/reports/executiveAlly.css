@@ -243,3 +243,11 @@
   .ally-calendar-day,.ally-calendar-event {break-inside:avoid;}
   .ally-calendar-day {min-height:72px;}
 }
+
+.ally-guidance-context { display:flex; align-items:center; gap:12px; padding:12px; margin-bottom:10px; border-left:3px solid #0a7075; background:#f2f7f5; border-radius:4px; }
+.ally-guidance-context>div { min-width:0; flex:1; display:grid; gap:4px; }
+.ally-guidance-context strong { font-size:13px; font-weight:600; overflow-wrap:anywhere; }
+.ally-guidance-context span { color:#61716c; font-size:12px; }
+.ally-guidance-context>button { display:grid; place-items:center; flex:none; min-width:44px; min-height:44px; border:0; background:transparent; cursor:pointer; color:inherit; }
+.ally-question-source { display:block; margin-top:12px; padding-top:10px; border-top:1px solid var(--ally-rule); font-size:13px; line-height:1.5; white-space:normal; color:var(--ally-muted); }
+.ally-question-source a { color:var(--ally-accent); text-underline-offset:3px; }

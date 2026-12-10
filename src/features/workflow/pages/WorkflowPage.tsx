@@ -8,6 +8,9 @@ import { usePlatformOwnerAccess } from "../../../shared/auth/platformOwnerAccess
 import { workflowPage } from "../legacy/src/lib/workflow-navigation";
 import WorkflowAppView from "../legacy/src/components/views/WorkflowAppView";
 import { ExecutionTransportContext } from "../legacy/src/components/learning/ExecutionTransport";
+import { AllyGuidanceContext } from "../legacy/src/components/learning/AllyGuidance";
+import { useExecutiveReportAccess } from "../../agent/reports/reportAccess";
+import { openAllyGuidance } from "../../agent/allyLauncher";
 import { createAgentTransport, agentChatConfigured, localAgentPreview } from "../../agent/conversations/agentTransport";
 
 export default function WorkflowPage() {
@@ -18,6 +21,7 @@ export default function WorkflowPage() {
     return () => { document.title = previousTitle; };
   }, []);
   const isOwner = usePlatformOwnerAccess();
+  const hasAlly = useExecutiveReportAccess();
   const isAuthenticated = useIsAuthenticated();
   const { accounts, inProgress, instance } = useMsal();
   const account = instance.getActiveAccount() ?? accounts[0] ?? null;
@@ -41,5 +45,5 @@ export default function WorkflowPage() {
   const params = new URLSearchParams(location.search);
   const view = params.get("view");
   const initialPage = params.has("document") ? "documents" : workflowPage(view);
-  return <ExecutionTransportContext.Provider value={execution}><WorkflowAppView key={`${account?.homeAccountId ?? 'local'}:${location.search}`} initialPage={initialPage} /></ExecutionTransportContext.Provider>;
+  return <ExecutionTransportContext.Provider value={execution}><AllyGuidanceContext.Provider value={hasAlly ? openAllyGuidance : null}><WorkflowAppView key={`${account?.homeAccountId ?? 'local'}:${location.search}`} initialPage={initialPage} /></AllyGuidanceContext.Provider></ExecutionTransportContext.Provider>;
 }

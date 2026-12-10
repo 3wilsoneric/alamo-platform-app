@@ -1,6 +1,7 @@
 import {splitMarkdownTableRow, isMarkdownTableSeparator} from '../../../../shared/markdown-table.mjs';
 import SourceTable from './ReportTable';
 import type {ReportDataset} from './reportClient';
+import {proformaPublicationLink} from '../../../../shared/ally-guidance-context.mjs';
 import {resolveEveryAgentLink} from '@alamo/agent-runtime/shared/everyagent-links.mjs';
 // Preserve saved wording. Support headings, paragraphs, lists, tables, bold and
 // registered links. Only a literal <br> becomes a line break; other HTML stays text.
@@ -12,7 +13,7 @@ function inline(text: string) {
     if (part.startsWith('**') && part.endsWith('**')) return <strong key={index}>{literal(part.slice(2,-2))}</strong>;
     const link=part.match(/^\[([^\]\n]+)\]\(([^\s)]+)\)$/);
     if(link?.[1] && link[2]) {
-      try { return <a key={index} href={resolveEveryAgentLink(literal(link[2])).href} target="_blank" rel="noopener noreferrer">{literal(link[1])}</a>; }
+      try { return <a key={index} href={proformaPublicationLink(literal(link[2])) ?? resolveEveryAgentLink(literal(link[2])).href} target="_blank" rel="noopener noreferrer">{literal(link[1])}</a>; }
       catch { /* Unregistered destinations remain readable text. */ }
     }
     return literal(part);
